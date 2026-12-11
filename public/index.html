@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="WatchSpin — simpan wishlist film dan series, lalu biarkan weighted card roulette memilih tontonan malam ini.">
+    <meta name="theme-color" content="#F25C2A">
+    <title>WatchSpin — Wishlist &amp; Random Picker</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23F25C2A'/%3E%3Ccircle cx='32' cy='32' r='17' fill='none' stroke='white' stroke-width='5' stroke-dasharray='18 10'/%3E%3Ccircle cx='32' cy='32' r='5' fill='white'/%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <a class="skip-link" href="#library">Lewati ke daftar tontonan</a>
+
+    <div class="page-shell">
+        <header class="site-header" id="siteHeader">
+            <div class="container header-inner">
+                <a class="brand" href="/" aria-label="WatchSpin — beranda">
+                    <span class="brand-mark" aria-hidden="true">
+                        <svg viewBox="0 0 32 32" fill="none">
+                            <circle cx="16" cy="16" r="9.5" stroke="currentColor" stroke-width="2.4" stroke-dasharray="4.8 4.8"/>
+                            <circle cx="16" cy="16" r="2.6" fill="currentColor"/>
+                            <path d="M16 3.5v3M16 25.5v3M3.5 16h3M25.5 16h3" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+                        </svg>
+                    </span>
+                    <span class="brand-text">WatchSpin<span class="brand-dot">.</span></span>
+                </a>
+
+                <div class="header-actions">
+                    <div class="header-search" id="headerSearch" aria-hidden="true" inert>
+                        <svg class="header-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">
+                            <circle cx="11" cy="11" r="7"></circle>
+                            <path d="m20 20-3.4-3.4"></path>
+                        </svg>
+                        <input id="globalSearch" type="search" placeholder="Cari tontonan..." autocomplete="off" aria-label="Cari judul tontonan">
+                        <button class="header-search-clear" id="searchClear" type="button" aria-label="Hapus pencarian" hidden>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                        </button>
+                    </div>
+
+                    <button class="icon-button" id="searchToggle" type="button" aria-label="Buka pencarian" aria-expanded="false" aria-controls="headerSearch">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">
+                            <circle cx="11" cy="11" r="7"></circle>
+                            <path d="m20 20-3.4-3.4"></path>
+                        </svg>
+                    </button>
+
+                    <button class="add-button" id="addButton" type="button">
+                        <span class="add-button-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                        </span>
+                        <span>Tambah</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <main class="container" id="mainContent">
+            <section class="hero" aria-labelledby="heroTitle">
+                <div class="hero-copy">
+                    <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> PERSONAL CINEMA QUEUE</p>
+                    <h1 id="heroTitle">Nonton tanpa <span class="hero-accent">drama.</span></h1>
+                    <p class="hero-description">Simpan film dan series favoritmu di satu tempat. Saat bingung, biarkan roda berbobot memilih tontonan yang paling layak untuk malam ini.</p>
+                    <div class="hero-stats" aria-label="Statistik wishlist">
+                        <div class="hero-stat">
+                            <strong id="statTotal">0</strong>
+                            <span>judul tersimpan</span>
+                        </div>
+                        <div class="hero-stat">
+                            <strong id="statUnwatched">0</strong>
+                            <span>di wishlist</span>
+                        </div>
+                        <div class="hero-stat">
+                            <strong id="statDone">0</strong>
+                            <span>sudah selesai</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="hero-art" aria-hidden="true">
+                    <div class="hero-orbit hero-orbit--one"></div>
+                    <div class="hero-orbit hero-orbit--two"></div>
+                    <div class="hero-wheel">
+                        <div class="wheel-ticks"></div>
+                        <div class="wheel-disc">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M16 3h5v5M21 3l-6.5 6.5a4 4 0 0 1-5.7 0l-.6-.6a4 4 0 0 0-5.7 0L3 8.4"/>
+                                <path d="M3 21l4.5-4.5a4 4 0 0 1 5.7 0l.6.6a4 4 0 0 0 5.7 0L21 15.6"/>
+                            </svg>
+                            <span>TONIGHT?</span>
+                        </div>
+                    </div>
+                    <div class="floating-pill floating-pill--priority">
+                        <span class="floating-dot"></span> HIGH PRIORITY
+                    </div>
+                    <div class="floating-pill floating-pill--light">
+                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="m12 2 2.35 6.15L21 10.5l-5.16 3.85L17.5 21 12 17.3 6.5 21l1.66-6.65L3 10.5l6.65-2.35L12 2Z"/></svg>
+                        WEIGHTED PICK
+                    </div>
+                    <p class="hero-art-caption">YOUR LUCK<br>MEETS YOUR TASTE.</p>
+                </div>
+            </section>
+
+            <section class="library" id="library" aria-labelledby="libraryTitle">
+                <div class="library-heading">
+                    <div>
+                        <p class="eyebrow eyebrow--muted">KOLEKSI TONTONAN</p>
+                        <h2 id="libraryTitle">Daftar tontonan <span class="count-badge" id="itemCountLabel">0</span></h2>
+                    </div>
+                    <p class="results-summary" id="resultsSummary" aria-live="polite">Memuat wishlist...</p>
+                </div>
+
+                <div class="view-tabs" id="viewTabs" role="group" aria-label="Bagian daftar tontonan">
+                    <button class="view-tab is-active" type="button" data-view="active" aria-pressed="true" aria-controls="watchlistGrid">
+                        <span class="view-tab-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m10 9 5 3-5 3V9Z" fill="currentColor" stroke="none"/></svg>
+                        </span>
+                        <span class="view-tab-copy">
+                            <strong>Wishlist</strong>
+                            <span>Belum &amp; sedang ditonton</span>
+                        </span>
+                        <span class="view-tab-count" id="viewCountActive">0</span>
+                    </button>
+                    <button class="view-tab view-tab--completed" type="button" data-view="completed" aria-pressed="false" aria-controls="watchlistGrid">
+                        <span class="view-tab-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.7 2.7L16.5 9"/></svg>
+                        </span>
+                        <span class="view-tab-copy">
+                            <strong>Sudah Ditonton</strong>
+                            <span>Rating &amp; ulasan pribadi</span>
+                        </span>
+                        <span class="view-tab-count" id="viewCountCompleted">0</span>
+                    </button>
+                </div>
+
+                <div class="filter-deck">
+                    <div class="filter-topline">
+                        <div class="category-tabs" id="categoryTabs" role="group" aria-label="Filter kategori">
+                            <button class="category-pill is-active" type="button" data-category="" aria-pressed="true">All</button>
+                            <button class="category-pill" type="button" data-category="Movie" aria-pressed="false">Movie</button>
+                            <button class="category-pill" type="button" data-category="Series" aria-pressed="false">Series</button>
+                        </div>
+
+                        <div class="select-filters">
+                            <label class="select-control">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg>
+                                <span class="sr-only">Filter genre</span>
+                                <select id="genreFilter">
+                                    <option value="">Semua genre</option>
+                                </select>
+                                <svg class="select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
+                            </label>
+
+                            <label class="select-control">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m9 3 2 4M15 3l2 4M3 10h18"/></svg>
+                                <span class="sr-only">Filter platform</span>
+                                <select id="platformFilter">
+                                    <option value="">Semua platform</option>
+                                </select>
+                                <svg class="select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
+                            </label>
+
+                            <label class="select-control">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7h12M8 12h9M8 17h6"/><path d="m3 5 1 1 2-2M3 11l1 1 2-2M3 17l1 1 2-2"/></svg>
+                                <span class="sr-only">Urutkan daftar</span>
+                                <select id="sortFilter">
+                                    <option value="newest">Terbaru ditambahkan</option>
+                                    <option value="priority">Prioritas tertinggi</option>
+                                    <option value="title">Judul A–Z</option>
+                                    <option value="rating">Rating tertinggi</option>
+                                </select>
+                                <svg class="select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="filter-bottomline">
+                        <div class="status-tabs" id="statusTabs" role="group" aria-label="Filter status wishlist">
+                            <button class="status-tab is-active" type="button" data-status="" aria-pressed="true">Semua Aktif</button>
+                            <button class="status-tab" type="button" data-status="Belum Ditonton" aria-pressed="false">Belum Ditonton</button>
+                            <button class="status-tab" type="button" data-status="Sedang Ditonton" aria-pressed="false">Sedang Ditonton</button>
+                        </div>
+                        <p class="completed-filter-note" id="completedFilterNote" hidden>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.7 2.7L16.5 9"/></svg>
+                            Hanya menampilkan tontonan berstatus selesai.
+                        </p>
+                        <button class="clear-filters" id="clearFilters" type="button" hidden>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                            Reset filter
+                        </button>
+                    </div>
+                </div>
+
+                <div class="watchlist-grid" id="watchlistGrid" aria-busy="true"></div>
+            </section>
+        </main>
+
+        <footer class="site-footer container">
+            <div class="footer-brand">
+                <span class="footer-mark" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M21 3l-6.5 6.5a4 4 0 0 1-5.7 0l-.6-.6a4 4 0 0 0-5.7 0L3 8.4"/><path d="M3 21l4.5-4.5a4 4 0 0 1 5.7 0l.6.6a4 4 0 0 0 5.7 0L21 15.6"/></svg>
+                </span>
+                WatchSpin
+            </div>
+            <p>Pilih tontonan, bukan drama. · Dibuat dengan Express, SQLite &amp; vanilla JS.</p>
+        </footer>
+    </div>
+
+    <div class="spin-dock-wrapper">
+        <div class="spin-dock">
+            <div class="dock-copy-wrap">
+                <span class="dock-emblem" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M21 3l-6.5 6.5a4 4 0 0 1-5.7 0l-.6-.6a4 4 0 0 0-5.7 0L3 8.4"/><path d="M3 21l4.5-4.5a4 4 0 0 1 5.7 0l.6.6a4 4 0 0 0 5.7 0L21 15.6"/></svg>
+                </span>
+                <div class="dock-copy">
+                    <strong>Bingung mau nonton apa?</strong>
+                    <span id="dockSubtitle">Biarkan roda memilih untukmu.</span>
+                </div>
+            </div>
+            <button class="spin-dock-button" id="openSpinButton" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>
+                <span>SPIN TONTONAN</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Tambah / edit wishlist -->
+    <div class="modal-layer" id="editorModal" role="dialog" aria-modal="true" aria-labelledby="editorTitle" hidden>
+        <div class="modal-backdrop" data-close-modal="editor"></div>
+        <div class="modal-panel modal-panel--editor" id="editorPanel">
+            <div class="modal-heading">
+                <div>
+                    <p class="modal-eyebrow" id="editorEyebrow">NEW WISHLIST</p>
+                    <h2 class="modal-title" id="editorTitle">Tambah tontonan</h2>
+                </div>
+                <button class="modal-close" type="button" data-close-modal="editor" aria-label="Tutup modal">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <div class="editor-tabs" id="editorTabs" role="tablist" aria-label="Pilih sumber data">
+                <button class="editor-tab is-active" id="tabTmdb" type="button" role="tab" data-editor-tab="tmdb" aria-selected="true" aria-controls="tmdbPane">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.4-3.4"/></svg>
+                    Cari Otomatis
+                    <span class="tmdb-badge">TMDB</span>
+                </button>
+                <button class="editor-tab" id="tabManual" type="button" role="tab" data-editor-tab="manual" aria-selected="false" aria-controls="watchlistForm">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L20 8l-4-4L4 16v4Z"/><path d="m14 6 4 4"/></svg>
+                    Input Manual
+                </button>
+            </div>
+
+            <div class="editor-scroll" id="editorScroll">
+                <section class="tmdb-pane" id="tmdbPane" aria-label="Pencarian TMDB">
+                    <div class="tmdb-search-area" id="tmdbSearchArea">
+                        <div class="tmdb-search-intro">
+                            <h3>Cari di jagat film &amp; series</h3>
+                            <p>Ketik judulnya, poster dan genre akan terisi otomatis.</p>
+                        </div>
+                        <div class="tmdb-search-box">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.4-3.4"/></svg>
+                            <input id="tmdbQuery" type="search" placeholder="Contoh: Interstellar, Dark, The Bear..." autocomplete="off" aria-label="Cari judul film atau series di TMDB">
+                            <span class="tmdb-spinner" id="tmdbSpinner" aria-hidden="true" hidden></span>
+                        </div>
+                        <div class="tmdb-feedback" id="tmdbFeedback">
+                            <span class="tmdb-feedback-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18"/><path d="m5 5 14 14M19 5 5 19" opacity=".35"/></svg>
+                            </span>
+                            <p><strong>Mulai dari judul favoritmu.</strong><br>Hasil akan muncul otomatis saat kamu mengetik.</p>
+                        </div>
+                        <div class="tmdb-results" id="tmdbResults" hidden></div>
+                    </div>
+                    <div class="tmdb-selected" id="tmdbSelected" hidden></div>
+                </section>
+
+                <form class="watchlist-form" id="watchlistForm" novalidate hidden>
+                    <div class="form-section-heading">
+                        <span>ATRIBUT PRIBADI</span>
+                        <span class="form-required-note">Field bertanda <em>*</em> wajib</span>
+                    </div>
+
+                    <div class="form-grid">
+                        <div class="field field--full">
+                            <label for="itemTitle">Judul <em>*</em></label>
+                            <input id="itemTitle" name="title" type="text" maxlength="200" placeholder="Judul film atau series" required>
+                        </div>
+
+                        <div class="field">
+                            <span class="field-label">Kategori <em>*</em></span>
+                            <div class="segmented-control" id="categoryPicker" role="group" aria-label="Kategori tontonan">
+                                <button class="segment is-active" type="button" data-value="Movie" aria-pressed="true">Movie</button>
+                                <button class="segment" type="button" data-value="Series" aria-pressed="false">Series</button>
+                            </div>
+                            <input id="itemCategory" name="category" type="hidden" value="Movie">
+                        </div>
+
+                        <div class="field">
+                            <label for="itemGenre">Genre <em>*</em></label>
+                            <input id="itemGenre" name="genre" type="text" maxlength="160" list="genreOptions" placeholder="Drama, Sci-Fi" required>
+                        </div>
+
+                        <div class="field">
+                            <label for="itemPlatform">Platform <em>*</em></label>
+                            <input id="itemPlatform" name="platform" type="text" maxlength="80" list="platformOptions" placeholder="Netflix, Disney+, Prime Video" required>
+                        </div>
+
+                        <div class="field">
+                            <label for="itemPosterUrl">URL poster <span class="optional-label">opsional</span></label>
+                            <input id="itemPosterUrl" name="poster_url" type="url" maxlength="1000" placeholder="https://...">
+                        </div>
+
+                        <div class="field">
+                            <span class="field-label">Status</span>
+                            <div class="segmented-control" id="statusPicker" role="group" aria-label="Status tontonan">
+                                <button class="segment is-active" type="button" data-value="Belum Ditonton" aria-pressed="true">Belum</button>
+                                <button class="segment" type="button" data-value="Sedang Ditonton" aria-pressed="false">Sedang</button>
+                                <button class="segment" type="button" data-value="Selesai" aria-pressed="false">Selesai</button>
+                            </div>
+                            <input id="itemStatus" name="status" type="hidden" value="Belum Ditonton">
+                        </div>
+
+                        <div class="field">
+                            <span class="field-label">Prioritas <em>*</em></span>
+                            <div class="segmented-control segmented-control--priority" id="priorityPicker" role="group" aria-label="Prioritas tontonan">
+                                <button class="segment is-active" type="button" data-value="Tinggi" aria-pressed="true">Tinggi</button>
+                                <button class="segment" type="button" data-value="Sedang" aria-pressed="false">Sedang</button>
+                                <button class="segment" type="button" data-value="Rendah" aria-pressed="false">Rendah</button>
+                            </div>
+                            <input id="itemPriority" name="priority" type="hidden" value="Tinggi">
+                        </div>
+
+                        <div class="field field--full">
+                            <span class="field-label">Rating pribadi <span class="optional-label">1–10, opsional</span></span>
+                            <div class="rating-picker" id="ratingPicker" role="group" aria-label="Rating pribadi">
+                                <button class="rating-chip" type="button" data-rating="1">1</button>
+                                <button class="rating-chip" type="button" data-rating="2">2</button>
+                                <button class="rating-chip" type="button" data-rating="3">3</button>
+                                <button class="rating-chip" type="button" data-rating="4">4</button>
+                                <button class="rating-chip" type="button" data-rating="5">5</button>
+                                <button class="rating-chip" type="button" data-rating="6">6</button>
+                                <button class="rating-chip" type="button" data-rating="7">7</button>
+                                <button class="rating-chip" type="button" data-rating="8">8</button>
+                                <button class="rating-chip" type="button" data-rating="9">9</button>
+                                <button class="rating-chip" type="button" data-rating="10">10</button>
+                                <button class="rating-reset" id="ratingReset" type="button">Hapus rating</button>
+                            </div>
+                            <input id="itemRating" name="rating" type="hidden" value="">
+                        </div>
+
+                        <div class="field field--full">
+                            <label for="itemNotes">Catatan pribadi <span class="optional-label">opsional</span></label>
+                            <textarea id="itemNotes" name="notes" rows="3" maxlength="1000" placeholder="Kenapa ingin menonton ini? Atau catatan setelah menonton..."></textarea>
+                        </div>
+                    </div>
+
+                    <input id="itemSourceType" name="source_type" type="hidden" value="Manual">
+                    <input id="itemTmdbId" name="tmdb_id" type="hidden" value="">
+
+                    <div class="form-error" id="formError" role="alert" hidden></div>
+                </form>
+            </div>
+
+            <div class="editor-footer">
+                <button class="button-ghost" type="button" id="editorCancel" data-close-modal="editor">Batal</button>
+                <div class="editor-footer-right">
+                    <span class="editor-hint" id="editorHint">Pilih judul dari TMDB atau isi input manual.</span>
+                    <button class="button-primary" type="submit" id="editorSave" form="watchlistForm" disabled>
+                        <span>Simpan ke wishlist</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <datalist id="genreOptions">
+        <option value="Action"></option>
+        <option value="Adventure"></option>
+        <option value="Animation"></option>
+        <option value="Comedy"></option>
+        <option value="Crime"></option>
+        <option value="Documentary"></option>
+        <option value="Drama"></option>
+        <option value="Fantasy"></option>
+        <option value="Horror"></option>
+        <option value="Mystery"></option>
+        <option value="Romance"></option>
+        <option value="Sci-Fi"></option>
+        <option value="Thriller"></option>
+    </datalist>
+    <datalist id="platformOptions">
+        <option value="Netflix"></option>
+        <option value="Disney+"></option>
+        <option value="Prime Video"></option>
+        <option value="Apple TV+"></option>
+        <option value="HBO Max"></option>
+        <option value="Vidio"></option>
+        <option value="YouTube"></option>
+        <option value="Lainnya"></option>
+    </datalist>
+
+    <!-- Detail item -->
+    <div class="modal-layer" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="detailTitle" hidden>
+        <div class="modal-backdrop" data-close-modal="detail"></div>
+        <div class="modal-panel modal-panel--detail">
+            <button class="modal-close modal-close--floating" type="button" data-close-modal="detail" aria-label="Tutup detail">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
+            <div class="detail-content" id="detailContent"></div>
+        </div>
+    </div>
+
+    <!-- Konfirmasi -->
+    <div class="modal-layer modal-layer--confirm" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" hidden>
+        <div class="modal-backdrop" data-close-modal="confirm"></div>
+        <div class="modal-panel modal-panel--confirm">
+            <span class="confirm-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></svg>
+            </span>
+            <h2 id="confirmTitle">Hapus tontonan?</h2>
+            <p id="confirmMessage">Tindakan ini akan menghapus item dari wishlist kamu.</p>
+            <div class="confirm-actions">
+                <button class="button-ghost" type="button" id="confirmCancel">Batal</button>
+                <button class="button-danger" type="button" id="confirmAction">Ya, hapus</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dark theater spin -->
+    <div class="spin-theater" id="spinModal" role="dialog" aria-modal="true" aria-labelledby="spinTitle" hidden>
+        <div class="theater-background" aria-hidden="true">
+            <span class="theater-glow theater-glow--one"></span>
+            <span class="theater-glow theater-glow--two"></span>
+        </div>
+        <div class="theater-inner">
+            <header class="theater-topbar">
+                <div class="brand brand--theater" aria-label="WatchSpin">
+                    <span class="brand-mark" aria-hidden="true">
+                        <svg viewBox="0 0 32 32" fill="none">
+                            <circle cx="16" cy="16" r="9.5" stroke="currentColor" stroke-width="2.4" stroke-dasharray="4.8 4.8"/>
+                            <circle cx="16" cy="16" r="2.6" fill="currentColor"/>
+                            <path d="M16 3.5v3M16 25.5v3M3.5 16h3M25.5 16h3" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+                        </svg>
+                    </span>
+                    <span class="brand-text">WatchSpin<span class="brand-dot">.</span></span>
+                </div>
+                <div class="theater-top-actions">
+                    <span class="theater-mode"><span aria-hidden="true"></span> PRIVATE SCREENING</span>
+                    <button class="theater-close" id="closeSpinButton" type="button" aria-label="Tutup mode spin">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                    </button>
+                </div>
+            </header>
+
+            <div class="theater-content">
+                <div class="theater-heading">
+                    <div>
+                        <p class="theater-eyebrow"><span aria-hidden="true"></span> THE SPINNING ROOM</p>
+                        <h2 id="spinTitle">Serahkan pada semesta.</h2>
+                    </div>
+                    <p>Atur filternya, lalu biarkan prioritas dan keberuntungan memilih tontonan malam ini.</p>
+                </div>
+
+                <div class="spin-filters" aria-label="Filter sebelum spin">
+                    <div class="spin-filter-group">
+                        <span class="spin-filter-label">Kategori</span>
+                        <div class="spin-filter-pills" id="spinCategoryFilters" role="group" aria-label="Kategori spin">
+                            <button class="spin-pill is-active" type="button" data-spin-filter="category" data-value="All" aria-pressed="true">All</button>
+                            <button class="spin-pill" type="button" data-spin-filter="category" data-value="Movie" aria-pressed="false">Movie</button>
+                            <button class="spin-pill" type="button" data-spin-filter="category" data-value="Series" aria-pressed="false">Series</button>
+                        </div>
+                    </div>
+                    <div class="spin-filter-group">
+                        <span class="spin-filter-label">Genre</span>
+                        <div class="spin-filter-pills" id="spinGenreFilters" role="group" aria-label="Genre spin">
+                            <button class="spin-pill is-active" type="button" data-spin-filter="genre" data-value="All" aria-pressed="true">All</button>
+                        </div>
+                    </div>
+                    <div class="spin-filter-group">
+                        <span class="spin-filter-label">Platform</span>
+                        <div class="spin-filter-pills" id="spinPlatformFilters" role="group" aria-label="Platform spin">
+                            <button class="spin-pill is-active" type="button" data-spin-filter="platform" data-value="All" aria-pressed="true">All</button>
+                        </div>
+                    </div>
+                    <div class="spin-filter-group">
+                        <span class="spin-filter-label">Status</span>
+                        <div class="spin-filter-pills" id="spinStatusFilters" role="group" aria-label="Status spin">
+                            <button class="spin-pill is-active" type="button" data-spin-filter="status" data-value="Belum Ditonton" aria-pressed="true">Belum ditonton</button>
+                            <button class="spin-pill" type="button" data-spin-filter="status" data-value="Sedang Ditonton" aria-pressed="false">Sedang</button>
+                            <button class="spin-pill" type="button" data-spin-filter="status" data-value="Selesai" aria-pressed="false">Selesai</button>
+                            <button class="spin-pill" type="button" data-spin-filter="status" data-value="All" aria-pressed="false">Semua</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="roulette-stage" id="rouletteStage" aria-live="polite">
+                    <span class="stage-label">WEIGHTED PICK</span>
+                    <span class="stage-side-label">HIGH ×5 &nbsp;·&nbsp; MED ×3 &nbsp;·&nbsp; LOW ×1</span>
+                    <div class="center-guide" aria-hidden="true"><span></span><span></span></div>
+                    <div class="roulette-track" id="rouletteTrack"></div>
+                    <div class="spin-idle" id="spinIdle">
+                        <span class="spin-idle-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 1.75 5.25L19 10l-4.6 3.4L16 19l-4-2.9L8 19l1.6-5.6L5 10l5.25-1.75L12 3Z"/><path d="M19.5 4.5v3M18 6h3" opacity=".6"/></svg>
+                        </span>
+                        <h3>Roda takdir siap diputar.</h3>
+                        <p>Filter sudah diatur. Tekan <strong>PUTAR SPIN</strong> dan biarkan prioritas memilih tontonan malam ini.</p>
+                    </div>
+                </div>
+
+                <div class="spin-error" id="spinError" role="alert" hidden>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.1"/></svg>
+                    <p id="spinErrorText">Tidak ada tontonan yang sesuai filter spin.</p>
+                </div>
+
+                <div class="spin-start" id="spinStart">
+                    <button class="spin-primary" id="spinButton" type="button">
+                        <span class="spin-primary-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M21 3l-6.5 6.5a4 4 0 0 1-5.7 0l-.6-.6a4 4 0 0 0-5.7 0L3 8.4"/><path d="M3 21l4.5-4.5a4 4 0 0 1 5.7 0l.6.6a4 4 0 0 0 5.7 0L21 15.6"/></svg>
+                        </span>
+                        <span class="spin-primary-label">PUTAR SPIN</span>
+                    </button>
+                    <p>Semakin tinggi prioritas, semakin besar peluangnya dipilih.</p>
+                </div>
+
+                <div class="winner-panel" id="winnerPanel" hidden>
+                    <div class="winner-info" id="winnerInfo"></div>
+                    <div class="winner-actions">
+                        <button class="action-button action-button--primary" id="startWatchingButton" type="button">
+                            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86A1 1 0 0 0 8 5.14Z"/></svg>
+                            Mulai Tonton
+                        </button>
+                        <button class="action-button action-button--dark" id="respinButton" type="button">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5"/><path d="M20 12a8 8 0 1 0-2.1 5.4"/></svg>
+                            Putar Ulang
+                        </button>
+                        <button class="action-link-danger" id="deleteWinnerButton" type="button">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></svg>
+                            Hapus dari Wishlist
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="false"></div>
+
+    <noscript>
+        <div class="noscript-banner">WatchSpin membutuhkan JavaScript untuk menampilkan wishlist dan menjalankan roulette.</div>
+    </noscript>
+
+    <script src="app.js" defer></script>
+</body>
+</html>

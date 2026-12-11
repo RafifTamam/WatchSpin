@@ -1,0 +1,21 @@
+{
+  "name": "watchspin",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "WatchSpin - wishlist film & series dengan weighted card roulette picker",
+  "scripts": {
+    "dev": "npx vercel dev"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "watchlist",
+    "movies",
+    "localstorage",
+    "vercel",
+    "roulette"
+  ],
+  "license": "MIT"
+}
