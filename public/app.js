@@ -360,7 +360,7 @@ function posterImageMarkup(item, className, { eager = false } = {}) {
 function defaultTmdbFeedbackMarkup() {
     return `
         <span class="tmdb-feedback-icon" aria-hidden="true">${svgIcon('search')}</span>
-        <p><strong>Mulai dari judul favoritmu.</strong><br>Hasil akan muncul otomatis saat kamu mengetik.</p>
+        <p>Ketik minimal beberapa huruf, hasilnya langsung muncul di bawah.</p>
     `;
 }
 
@@ -420,7 +420,7 @@ const SEED_ITEMS = [
         status: 'Belum Ditonton',
         priority: 'Tinggi',
         rating: null,
-        notes: 'Tonton ulang di akhir pekan dengan layar besar dan headphone terbaik.',
+        notes: 'Tonton ulang pas akhir pekan—layar gede dan headphone wajib.',
         poster_url: 'https://image.tmdb.org/t/p/w500/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg',
         source_type: 'TMDB'
     },
@@ -433,7 +433,7 @@ const SEED_ITEMS = [
         status: 'Belum Ditonton',
         priority: 'Tinggi',
         rating: null,
-        notes: 'Butuh fokus penuh. Siapkan catatan kecil untuk melacak garis waktu.',
+        notes: 'Jangan sambil main HP, alurnya rumit tapi nagih banget.',
         poster_url: 'https://image.tmdb.org/t/p/w500/apbrbWs8M9lyOpJYU5WXrpFbk1Z.jpg',
         source_type: 'TMDB'
     },
@@ -446,7 +446,7 @@ const SEED_ITEMS = [
         status: 'Belum Ditonton',
         priority: 'Sedang',
         rating: null,
-        notes: 'Nonton bareng teman, lalu diskusikan ending-nya setelah film selesai.',
+        notes: 'Enak ditonton bareng teman biar bisa debat soal ending-nya.',
         poster_url: 'https://image.tmdb.org/t/p/w500/oYuLEt3zVCKq57qu2F8dT7NIa6f.jpg',
         source_type: 'TMDB'
     },
@@ -459,7 +459,7 @@ const SEED_ITEMS = [
         status: 'Belum Ditonton',
         priority: 'Rendah',
         rating: null,
-        notes: 'Pilihan santai untuk malam yang butuh visual warna-warni.',
+        notes: 'Cocok buat malam santai kalau lagi pengen visual yang memanjakan mata.',
         poster_url: 'https://image.tmdb.org/t/p/w500/8Vt6mWEReuy4Of61Lnj5Xj704m8.jpg',
         source_type: 'TMDB'
     },
@@ -472,7 +472,7 @@ const SEED_ITEMS = [
         status: 'Sedang Ditonton',
         priority: 'Sedang',
         rating: 8,
-        notes: 'Baru sampai awal season 2. Lanjutkan satu episode tiap malam.',
+        notes: 'Lagi di awal season 2, target satu episode sebelum tidur.',
         poster_url: 'https://image.tmdb.org/t/p/w500/49WJfeN0moxb9IPfGn8AIqMGskD.jpg',
         source_type: 'TMDB'
     },
@@ -485,7 +485,7 @@ const SEED_ITEMS = [
         status: 'Selesai',
         priority: 'Rendah',
         rating: 9,
-        notes: 'Favorit baru. Sinematografi dan komedinya pas, layak ditonton ulang.',
+        notes: 'Komedi dan warnanya pas banget. Kapan-kapan wajib tonton ulang.',
         poster_url: 'https://image.tmdb.org/t/p/w500/eWdyYQreja6JGCzqHWXpWHDrrPo.jpg',
         source_type: 'TMDB'
     }
@@ -903,17 +903,17 @@ function syncLibraryUI() {
             ? `Menampilkan ${state.items.length} dari ${total} tontonan selesai`
             : `${total} tontonan sudah ditonton`;
     } else if (hasActiveFilters()) {
-        els.resultsSummary.textContent = `Menampilkan ${state.items.length} dari ${total} tontonan aktif`;
+        els.resultsSummary.textContent = `${state.items.length} dari ${total} judul ditampilkan`;
     } else {
-        els.resultsSummary.textContent = `${total} tontonan aktif di wishlist`;
+        els.resultsSummary.textContent = `${total} judul di wishlist`;
     }
 
     if (counts.active > 0) {
-        els.dockSubtitle.textContent = `${counts.active} tontonan aktif siap diacak.`;
+        els.dockSubtitle.textContent = `${counts.active} judul siap diacak.`;
     } else if (counts.completed > 0) {
-        els.dockSubtitle.textContent = 'Wishlist kosong. Kembalikan tontonan agar bisa diacak.';
+        els.dockSubtitle.textContent = 'Wishlist kosong. Masukkan lagi judul untuk diacak.';
     } else {
-        els.dockSubtitle.textContent = 'Tambahkan tontonan untuk mulai mengacak.';
+        els.dockSubtitle.textContent = 'Tambah minimal satu judul dulu buat diacak.';
     }
 
     syncSearchUI();
@@ -1151,8 +1151,8 @@ function emptyStateMarkup() {
         return `
             <div class="state-panel">
                 <span class="state-panel-icon" aria-hidden="true">${svgIcon('checkCircle')}</span>
-                <h3>Belum ada film atau series yang selesai ditonton.</h3>
-                <p>Tandai tontonan di Wishlist sebagai selesai, lalu beri rating dan ulasan pribadimu di sini.</p>
+                <h3>Belum ada yang selesai ditonton.</h3>
+                <p>Kalau sudah beres nonton satu judul, tandai selesai untuk kasih rating dan catatan di sini.</p>
                 <div class="state-panel-actions">
                     <button class="button-primary" type="button" data-grid-action="view-active">Lihat Wishlist</button>
                 </div>
@@ -1165,7 +1165,7 @@ function emptyStateMarkup() {
             <div class="state-panel">
                 <span class="state-panel-icon" aria-hidden="true">${svgIcon('search')}</span>
                 <h3>Belum ada yang cocok.</h3>
-                <p>Coba longgarkan filter atau gunakan kata kunci lain untuk menemukan tontonan di wishlist kamu.</p>
+                <p>Tidak ketemu. Coba ubah filter atau pakai kata kunci lain.</p>
                 <div class="state-panel-actions">
                     <button class="button-ghost" type="button" data-grid-action="clear-filters">Reset filter</button>
                     <button class="button-primary" type="button" data-grid-action="add">Tambah tontonan</button>
@@ -1178,8 +1178,8 @@ function emptyStateMarkup() {
         return `
             <div class="state-panel">
                 <span class="state-panel-icon" aria-hidden="true">${svgIcon('checkCircle')}</span>
-                <h3>Semua tontonan di Wishlist sudah selesai.</h3>
-                <p>Lihat rating dan ulasan di Sudah Ditonton, atau tambahkan tontonan baru untuk antrean berikutnya.</p>
+                <h3>Semua antrean sudah beres ditonton!</h3>
+                <p>Cek lagi rating dan catatanmu di tab Sudah Ditonton, atau tambah judul baru buat nanti.</p>
                 <div class="state-panel-actions">
                     <button class="button-ghost" type="button" data-grid-action="view-completed">Lihat Sudah Ditonton</button>
                     <button class="button-primary" type="button" data-grid-action="add">Tambah tontonan</button>
@@ -1191,8 +1191,8 @@ function emptyStateMarkup() {
     return `
         <div class="state-panel">
             <span class="state-panel-icon" aria-hidden="true">${svgIcon('film')}</span>
-            <h3>Wishlist-mu masih kosong.</h3>
-            <p>Mulai dengan mencari film atau series favorit, lalu biarkan WatchSpin memilih tontonan pertamamu.</p>
+            <h3>Belum ada judul di sini.</h3>
+            <p>Tambahkan film atau series yang lagi ingin kamu tonton, nanti biar gampang dipilih saat waktu luang.</p>
             <button class="button-primary" type="button" data-grid-action="add">Tambah tontonan pertama</button>
         </div>
     `;
@@ -1322,7 +1322,7 @@ function markFieldError(field, message) {
 function setEditorSaving(isSaving) {
     state.editor.saving = isSaving;
     const saveLabel = els.editorSave.querySelector('span');
-    const defaultSaveText = state.editor.mode === 'edit' ? 'Simpan perubahan' : 'Simpan ke wishlist';
+    const defaultSaveText = state.editor.mode === 'edit' ? 'Simpan perubahan' : 'Simpan';
 
     els.editorSave.classList.toggle('is-loading', isSaving);
     els.editorSave.disabled = isSaving || !canSaveEditor();
@@ -1344,7 +1344,7 @@ function syncEditorSaveState() {
         els.editorCancel.disabled = false;
         els.editorSave.disabled = !canSaveEditor();
         if (saveLabel) {
-            saveLabel.textContent = state.editor.mode === 'edit' ? 'Simpan perubahan' : 'Simpan ke wishlist';
+            saveLabel.textContent = state.editor.mode === 'edit' ? 'Simpan perubahan' : 'Simpan';
         }
     }
 }
@@ -1358,9 +1358,9 @@ function updateEditorHint() {
     if (state.editor.sourceTab === 'tmdb' && !state.editor.selected) {
         els.editorHint.textContent = 'Pilih judul dari TMDB atau isi input manual.';
     } else if (state.editor.sourceTab === 'manual') {
-        els.editorHint.textContent = 'Lengkapi atribut pribadi lalu simpan ke wishlist.';
+        els.editorHint.textContent = 'Isi detail yang diperlukan, lalu simpan.';
     } else {
-        els.editorHint.textContent = 'Metadata terisi. Lengkapi atribut pribadimu.';
+        els.editorHint.textContent = 'Data film sudah masuk. Tinggal atur prioritas atau catatan kalau perlu.';
     }
 }
 
@@ -2286,7 +2286,7 @@ function cancelSpinAnimation() {
     }
 }
 
-function setSpinButtonState({ loading = false, label = 'PUTAR SPIN' } = {}) {
+function setSpinButtonState({ loading = false, label = 'PUTAR SEKARANG' } = {}) {
     els.spinButton.disabled = loading;
     els.spinButton.classList.toggle('is-loading', loading);
     if (els.spinButtonLabel) els.spinButtonLabel.textContent = label;
@@ -2317,14 +2317,14 @@ function resetSpinStage() {
     els.winnerInfo.innerHTML = '';
     const idleTitle = els.spinIdle.querySelector('h3');
     const idleCopy = els.spinIdle.querySelector('p');
-    if (idleTitle) idleTitle.textContent = 'Roda takdir siap diputar.';
+    if (idleTitle) idleTitle.textContent = 'Siap diputar.';
     if (idleCopy) {
-        idleCopy.innerHTML = 'Filter sudah diatur. Tekan <strong>PUTAR SPIN</strong> dan biarkan prioritas memilih tontonan malam ini.';
+        idleCopy.innerHTML = 'Tekan tombol di bawah untuk langsung mengacak pilihan.';
     }
     els.spinError.hidden = true;
     els.spinButton.disabled = false;
     els.spinButton.classList.remove('is-loading');
-    if (els.spinButtonLabel) els.spinButtonLabel.textContent = 'PUTAR SPIN';
+    if (els.spinButtonLabel) els.spinButtonLabel.textContent = 'PUTAR SEKARANG';
     setSpinActionButtonsBusy(false);
 }
 
@@ -2457,7 +2457,7 @@ function renderWinnerInfo(winner) {
     const rating = winner.rating ? `${winner.rating}/10` : '';
     const notes = winner.notes && String(winner.notes).trim()
         ? escapeHTML(winner.notes)
-        : 'Belum ada catatan. Kamu bisa menambahkannya lewat menu edit.';
+        : 'Belum ada catatan untuk judul ini.';
 
     els.winnerInfo.innerHTML = `
         <p class="winner-kicker">PILIHAN MALAM INI</p>
@@ -2541,7 +2541,7 @@ async function animateSpin(animationToken) {
     els.spinStart.hidden = true;
     els.spinButton.disabled = false;
     els.spinButton.classList.remove('is-loading');
-    if (els.spinButtonLabel) els.spinButtonLabel.textContent = 'PUTAR SPIN';
+    if (els.spinButtonLabel) els.spinButtonLabel.textContent = 'PUTAR SEKARANG';
 
     renderWinnerInfo(state.spin.winner);
     els.winnerPanel.hidden = false;
@@ -2611,12 +2611,12 @@ async function triggerSpin() {
         state.spin.busy = false;
         els.spinIdle.hidden = false;
         els.rouletteTrack.innerHTML = '';
-        els.spinIdle.querySelector('h3').textContent = 'Belum ada kartu untuk diputar.';
-        els.spinIdle.querySelector('p').innerHTML = 'Ubah filter spin, lalu tekan <strong>PUTAR SPIN</strong> lagi.';
+        els.spinIdle.querySelector('h3').textContent = 'Belum ada judul yang cocok.';
+        els.spinIdle.querySelector('p').innerHTML = 'Coba ubah filter di atas, lalu putar lagi.';
         els.rouletteStage.classList.remove('is-spinning', 'has-result');
         els.spinStart.hidden = false;
         els.winnerPanel.hidden = true;
-        setSpinButtonState({ loading: false, label: 'PUTAR SPIN' });
+        setSpinButtonState({ loading: false, label: 'PUTAR SEKARANG' });
         showSpinError(error.message || 'Tidak ada tontonan yang sesuai filter spin.');
     }
 }
@@ -2687,8 +2687,8 @@ function bindSpinEvents() {
         renderSpinFilters();
         resetSpinStage();
 
-        els.spinIdle.querySelector('h3').textContent = 'Roda takdir siap diputar.';
-        els.spinIdle.querySelector('p').innerHTML = 'Filter sudah diatur. Tekan <strong>PUTAR SPIN</strong> dan biarkan prioritas memilih tontonan malam ini.';
+        els.spinIdle.querySelector('h3').textContent = 'Siap diputar.';
+        els.spinIdle.querySelector('p').innerHTML = 'Tekan tombol di bawah untuk langsung mengacak pilihan.';
     });
 }
 

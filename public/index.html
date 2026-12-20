@@ -3,9 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="WatchSpin — simpan wishlist film dan series, lalu biarkan weighted card roulette memilih tontonan malam ini.">
+    <meta name="description" content="Simpan film dan series yang mau kamu tonton, atur prioritasnya, lalu acak pilihan kalau lagi bingung mau nonton apa.">
     <meta name="theme-color" content="#F25C2A">
-    <title>WatchSpin — Wishlist &amp; Random Picker</title>
+    <title>WatchSpin — Daftar Tontonan &amp; Pengacak Film</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23F25C2A'/%3E%3Ccircle cx='32' cy='32' r='17' fill='none' stroke='white' stroke-width='5' stroke-dasharray='18 10'/%3E%3Ccircle cx='32' cy='32' r='5' fill='white'/%3E%3C/svg%3E">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -35,7 +35,7 @@
                             <circle cx="11" cy="11" r="7"></circle>
                             <path d="m20 20-3.4-3.4"></path>
                         </svg>
-                        <input id="globalSearch" type="search" placeholder="Cari tontonan..." autocomplete="off" aria-label="Cari judul tontonan">
+                        <input id="globalSearch" type="search" placeholder="Cari judul, genre, atau platform..." autocomplete="off" aria-label="Cari judul tontonan">
                         <button class="header-search-clear" id="searchClear" type="button" aria-label="Hapus pencarian" hidden>
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
                         </button>
@@ -61,13 +61,13 @@
         <main class="container" id="mainContent">
             <section class="hero" aria-labelledby="heroTitle">
                 <div class="hero-copy">
-                    <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> PERSONAL CINEMA QUEUE</p>
-                    <h1 id="heroTitle">Nonton tanpa <span class="hero-accent">drama.</span></h1>
-                    <p class="hero-description">Simpan film dan series favoritmu di satu tempat. Saat bingung, biarkan roda berbobot memilih tontonan yang paling layak untuk malam ini.</p>
+                    <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> DAFTAR TONTONAN PRIBADI</p>
+                    <h1 id="heroTitle">Habiskan waktu untuk nonton, bukan <span class="hero-accent">memilih.</span></h1>
+                    <p class="hero-description">Catat film dan series yang masuk radar kamu. Kalau lagi bingung mau mulai dari mana, putar saja—prioritas tinggi otomatis punya peluang lebih besar.</p>
                     <div class="hero-stats" aria-label="Statistik wishlist">
                         <div class="hero-stat">
                             <strong id="statTotal">0</strong>
-                            <span>judul tersimpan</span>
+                            <span>total judul</span>
                         </div>
                         <div class="hero-stat">
                             <strong id="statUnwatched">0</strong>
@@ -75,7 +75,7 @@
                         </div>
                         <div class="hero-stat">
                             <strong id="statDone">0</strong>
-                            <span>sudah selesai</span>
+                            <span>sudah ditonton</span>
                         </div>
                     </div>
                 </div>
@@ -100,15 +100,15 @@
                         <svg viewBox="0 0 24 24" fill="currentColor"><path d="m12 2 2.35 6.15L21 10.5l-5.16 3.85L17.5 21 12 17.3 6.5 21l1.66-6.65L3 10.5l6.65-2.35L12 2Z"/></svg>
                         WEIGHTED PICK
                     </div>
-                    <p class="hero-art-caption">YOUR LUCK<br>MEETS YOUR TASTE.</p>
+                    <p class="hero-art-caption">ACAK PILIHAN,<br>TETAP SESUAI SELERA.</p>
                 </div>
             </section>
 
             <section class="library" id="library" aria-labelledby="libraryTitle">
                 <div class="library-heading">
                     <div>
-                        <p class="eyebrow eyebrow--muted">KOLEKSI TONTONAN</p>
-                        <h2 id="libraryTitle">Daftar tontonan <span class="count-badge" id="itemCountLabel">0</span></h2>
+                        <p class="eyebrow eyebrow--muted">KOLEKSI</p>
+                        <h2 id="libraryTitle">Daftar Tontonan Kamu <span class="count-badge" id="itemCountLabel">0</span></h2>
                     </div>
                     <p class="results-summary" id="resultsSummary" aria-live="polite">Memuat wishlist...</p>
                 </div>
@@ -120,7 +120,7 @@
                         </span>
                         <span class="view-tab-copy">
                             <strong>Wishlist</strong>
-                            <span>Belum &amp; sedang ditonton</span>
+                            <span>Antrean &amp; yang lagi ditonton</span>
                         </span>
                         <span class="view-tab-count" id="viewCountActive">0</span>
                     </button>
@@ -130,7 +130,7 @@
                         </span>
                         <span class="view-tab-copy">
                             <strong>Sudah Ditonton</strong>
-                            <span>Rating &amp; ulasan pribadi</span>
+                            <span>Rating &amp; catatanmu</span>
                         </span>
                         <span class="view-tab-count" id="viewCountCompleted">0</span>
                     </button>
@@ -185,11 +185,11 @@
                         </div>
                         <p class="completed-filter-note" id="completedFilterNote" hidden>
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.7 2.7L16.5 9"/></svg>
-                            Hanya menampilkan tontonan berstatus selesai.
+                            Menampilkan judul yang sudah beres ditonton.
                         </p>
                         <button class="clear-filters" id="clearFilters" type="button" hidden>
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
-                            Reset filter
+                            Reset
                         </button>
                     </div>
                 </div>
@@ -205,7 +205,7 @@
                 </span>
                 WatchSpin
             </div>
-            <p>Pilih tontonan, bukan drama.</p>
+            <p>Catat, acak, tonton.</p>
         </footer>
     </div>
 
@@ -216,13 +216,13 @@
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M21 3l-6.5 6.5a4 4 0 0 1-5.7 0l-.6-.6a4 4 0 0 0-5.7 0L3 8.4"/><path d="M3 21l4.5-4.5a4 4 0 0 1 5.7 0l.6.6a4 4 0 0 0 5.7 0L21 15.6"/></svg>
                 </span>
                 <div class="dock-copy">
-                    <strong>Bingung mau nonton apa?</strong>
-                    <span id="dockSubtitle">Biarkan roda memilih untukmu.</span>
+                    <strong>Bingung mulai dari mana?</strong>
+                    <span id="dockSubtitle">Biar kami bantu acak pilihannya.</span>
                 </div>
             </div>
             <button class="spin-dock-button" id="openSpinButton" type="button">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>
-                <span>SPIN TONTONAN</span>
+                <span>SPIN SEKARANG</span>
             </button>
         </div>
     </div>
@@ -257,8 +257,8 @@
                 <section class="tmdb-pane" id="tmdbPane" aria-label="Pencarian TMDB">
                     <div class="tmdb-search-area" id="tmdbSearchArea">
                         <div class="tmdb-search-intro">
-                            <h3>Cari di jagat film &amp; series</h3>
-                            <p>Ketik judulnya, poster dan genre akan terisi otomatis.</p>
+                            <h3>Cari film atau series</h3>
+                            <p>Ketik judulnya—poster dan genre bakal langsung terisi.</p>
                         </div>
                         <div class="tmdb-search-box">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.4-3.4"/></svg>
@@ -269,7 +269,7 @@
                             <span class="tmdb-feedback-icon" aria-hidden="true">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18"/><path d="m5 5 14 14M19 5 5 19" opacity=".35"/></svg>
                             </span>
-                            <p><strong>Mulai dari judul favoritmu.</strong><br>Hasil akan muncul otomatis saat kamu mengetik.</p>
+                            <p>Ketik minimal beberapa huruf, hasilnya langsung muncul di bawah.</p>
                         </div>
                         <div class="tmdb-results" id="tmdbResults" hidden></div>
                     </div>
@@ -278,7 +278,7 @@
 
                 <form class="watchlist-form" id="watchlistForm" novalidate hidden>
                     <div class="form-section-heading">
-                        <span>ATRIBUT PRIBADI</span>
+                        <span>DETAIL PRIBADI</span>
                         <span class="form-required-note">Field bertanda <em>*</em> wajib</span>
                     </div>
 
@@ -352,7 +352,7 @@
 
                         <div class="field field--full">
                             <label for="itemNotes">Catatan pribadi <span class="optional-label">opsional</span></label>
-                            <textarea id="itemNotes" name="notes" rows="3" maxlength="1000" placeholder="Kenapa ingin menonton ini? Atau catatan setelah menonton..."></textarea>
+                            <textarea id="itemNotes" name="notes" rows="3" maxlength="1000" placeholder="Misalnya: direkomendasikan teman, cocok buat akhir pekan, atau kesan setelah nonton..."></textarea>
                         </div>
                     </div>
 
@@ -368,7 +368,7 @@
                 <div class="editor-footer-right">
                     <span class="editor-hint" id="editorHint">Pilih judul dari TMDB atau isi input manual.</span>
                     <button class="button-primary" type="submit" id="editorSave" form="watchlistForm" disabled>
-                        <span>Simpan ke wishlist</span>
+                        <span>Simpan</span>
                     </button>
                 </div>
             </div>
@@ -457,10 +457,10 @@
             <div class="theater-content">
                 <div class="theater-heading">
                     <div>
-                        <p class="theater-eyebrow"><span aria-hidden="true"></span> THE SPINNING ROOM</p>
-                        <h2 id="spinTitle">Serahkan pada semesta.</h2>
+                        <p class="theater-eyebrow"><span aria-hidden="true"></span> RUANG ACAK</p>
+                        <h2 id="spinTitle">Waktunya acak pilihan.</h2>
                     </div>
-                    <p>Atur filternya, lalu biarkan prioritas dan keberuntungan memilih tontonan malam ini.</p>
+                    <p>Pilih filter sesuai mood malam ini. Judul berprioritas tinggi punya peluang keluar lebih besar.</p>
                 </div>
 
                 <div class="spin-filters" aria-label="Filter sebelum spin">
@@ -504,8 +504,8 @@
                         <span class="spin-idle-icon" aria-hidden="true">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 1.75 5.25L19 10l-4.6 3.4L16 19l-4-2.9L8 19l1.6-5.6L5 10l5.25-1.75L12 3Z"/><path d="M19.5 4.5v3M18 6h3" opacity=".6"/></svg>
                         </span>
-                        <h3>Roda takdir siap diputar.</h3>
-                        <p>Filter sudah diatur. Tekan <strong>PUTAR SPIN</strong> dan biarkan prioritas memilih tontonan malam ini.</p>
+                        <h3>Siap diputar.</h3>
+                        <p>Tekan tombol di bawah untuk langsung mengacak pilihan.</p>
                     </div>
                 </div>
 
@@ -519,9 +519,9 @@
                         <span class="spin-primary-icon" aria-hidden="true">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M21 3l-6.5 6.5a4 4 0 0 1-5.7 0l-.6-.6a4 4 0 0 0-5.7 0L3 8.4"/><path d="M3 21l4.5-4.5a4 4 0 0 1 5.7 0l.6.6a4 4 0 0 0 5.7 0L21 15.6"/></svg>
                         </span>
-                        <span class="spin-primary-label">PUTAR SPIN</span>
+                        <span class="spin-primary-label">PUTAR SEKARANG</span>
                     </button>
-                    <p>Semakin tinggi prioritas, semakin besar peluangnya dipilih.</p>
+                    <p>Prioritas Tinggi = 5× peluang, Sedang = 3×, Rendah = 1×.</p>
                 </div>
 
                 <div class="winner-panel" id="winnerPanel" hidden>
@@ -533,7 +533,7 @@
                         </button>
                         <button class="action-button action-button--dark" id="respinButton" type="button">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5"/><path d="M20 12a8 8 0 1 0-2.1 5.4"/></svg>
-                            Putar Ulang
+                            Acak Lagi
                         </button>
                         <button class="action-link-danger" id="deleteWinnerButton" type="button">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></svg>
@@ -548,7 +548,7 @@
     <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="false"></div>
 
     <noscript>
-        <div class="noscript-banner">WatchSpin membutuhkan JavaScript untuk menampilkan wishlist dan menjalankan roulette.</div>
+        <div class="noscript-banner">Aktifkan JavaScript di browser kamu supaya daftar tontonan dan fitur acak bisa dipakai.</div>
     </noscript>
 
     <script src="app.js" defer></script>
