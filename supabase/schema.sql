@@ -59,3 +59,6 @@ drop policy if exists "Users can delete own watchlist" on public.watchlist_items
 create policy "Users can delete own watchlist"
   on public.watchlist_items for delete
   using (auth.uid() = user_id);
+
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on table public.watchlist_items to anon, authenticated;

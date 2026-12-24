@@ -4,8 +4,25 @@
   "cleanUrls": true,
   "trailingSlash": false,
   "functions": {
+    "api/config.js": {
+      "maxDuration": 10
+    },
     "api/tmdb/search.js": {
       "maxDuration": 15
     }
-  }
+  },
+  "rewrites": [
+    {
+      "source": "/",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/app",
+      "destination": "/app/index.html"
+    },
+    {
+      "source": "/app/",
+      "destination": "/app/index.html"
+    }
+  ]
 }
