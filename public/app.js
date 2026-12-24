@@ -1,4 +1,4 @@
-'use strict';
+import { resolveStorageAdapter } from './js/storage-adapter.js';
 
 const PRIORITY_META = {
     Tinggi: { label: 'HIGH', modifier: 'high', fullLabel: 'HIGH PRIORITY' },
@@ -13,7 +13,6 @@ const DEFAULT_SPIN_FILTERS = {
     platform: 'All',
     status: 'Belum Ditonton'
 };
-const STORAGE_KEY = 'watchspin_items_v1';
 const PRIORITY_WEIGHTS = { Tinggi: 5, Sedang: 3, Rendah: 1 };
 const SPIN_CARD_COUNT = 15;
 const SPIN_TARGET_INDEX = 10;
@@ -44,6 +43,14 @@ function svgIcon(name, className = '') {
 const state = {
     view: 'active',
     counts: { active: 0, completed: 0 },
+    allItems: [],
+    allItemsLoaded: false,
+    mutatingIds: new Set(),
+    storage: {
+        mode: 'demo',
+        user: null,
+        session: null
+    },
     items: [],
     library: [],
     loaded: false,
@@ -409,193 +416,87 @@ async function requestJSON(path, options = {}) {
     return payload;
 }
 
-// Local data store
-const SEED_ITEMS = [
-    {
-        tmdb_id: 157336,
-        title: 'Interstellar',
-        category: 'Movie',
-        genre: 'Adventure, Drama, Sci-Fi',
-        platform: 'Netflix',
-        status: 'Belum Ditonton',
-        priority: 'Tinggi',
-        rating: null,
-        notes: 'Tonton ulang pas akhir pekan—layar gede dan headphone wajib.',
-        poster_url: 'https://image.tmdb.org/t/p/w500/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg',
-        source_type: 'TMDB'
-    },
-    {
-        tmdb_id: 70523,
-        title: 'Dark',
-        category: 'Series',
-        genre: 'Drama, Mystery, Sci-Fi',
-        platform: 'Netflix',
-        status: 'Belum Ditonton',
-        priority: 'Tinggi',
-        rating: null,
-        notes: 'Jangan sambil main HP, alurnya rumit tapi nagih banget.',
-        poster_url: 'https://image.tmdb.org/t/p/w500/apbrbWs8M9lyOpJYU5WXrpFbk1Z.jpg',
-        source_type: 'TMDB'
-    },
-    {
-        tmdb_id: 27205,
-        title: 'Inception',
-        category: 'Movie',
-        genre: 'Action, Adventure, Sci-Fi',
-        platform: 'Prime Video',
-        status: 'Belum Ditonton',
-        priority: 'Sedang',
-        rating: null,
-        notes: 'Enak ditonton bareng teman biar bisa debat soal ending-nya.',
-        poster_url: 'https://image.tmdb.org/t/p/w500/oYuLEt3zVCKq57qu2F8dT7NIa6f.jpg',
-        source_type: 'TMDB'
-    },
-    {
-        tmdb_id: 569094,
-        title: 'Spider-Man: Across the Spider-Verse',
-        category: 'Movie',
-        genre: 'Action, Adventure, Animation',
-        platform: 'Disney+',
-        status: 'Belum Ditonton',
-        priority: 'Rendah',
-        rating: null,
-        notes: 'Cocok buat malam santai kalau lagi pengen visual yang memanjakan mata.',
-        poster_url: 'https://image.tmdb.org/t/p/w500/8Vt6mWEReuy4Of61Lnj5Xj704m8.jpg',
-        source_type: 'TMDB'
-    },
-    {
-        tmdb_id: 66732,
-        title: 'Stranger Things',
-        category: 'Series',
-        genre: 'Drama, Fantasy, Horror',
-        platform: 'Netflix',
-        status: 'Sedang Ditonton',
-        priority: 'Sedang',
-        rating: 8,
-        notes: 'Lagi di awal season 2, target satu episode sebelum tidur.',
-        poster_url: 'https://image.tmdb.org/t/p/w500/49WJfeN0moxb9IPfGn8AIqMGskD.jpg',
-        source_type: 'TMDB'
-    },
-    {
-        tmdb_id: 120467,
-        title: 'The Grand Budapest Hotel',
-        category: 'Movie',
-        genre: 'Comedy, Drama',
-        platform: 'Disney+',
-        status: 'Selesai',
-        priority: 'Rendah',
-        rating: 9,
-        notes: 'Komedi dan warnanya pas banget. Kapan-kapan wajib tonton ulang.',
-        poster_url: 'https://image.tmdb.org/t/p/w500/eWdyYQreja6JGCzqHWXpWHDrrPo.jpg',
-        source_type: 'TMDB'
-    }
-];
+// Storage adapter bridge (Demo localStorage vs Cloud Supabase)
+let activeStorageAdapter = null;
+let adapterInitPromise = null;
 
-function createSeedItems() {
-    const now = Date.now();
-    const day = 24 * 60 * 60 * 1000;
-
-    return SEED_ITEMS.map((item, index) => {
-        const createdAt = new Date(now - ((SEED_ITEMS.length - index) * day)).toISOString();
-        return {
-            ...item,
-            id: index + 1,
-            created_at: createdAt,
-            updated_at: item.status === 'Selesai'
-                ? new Date(now - (2 * 60 * 60 * 1000)).toISOString()
-                : createdAt
-        };
-    });
+function normalizeItemId(value) {
+    const normalized = String(value ?? '').trim();
+    return normalized || null;
 }
 
-function readItems() {
-    let raw = null;
-    try {
-        raw = window.localStorage.getItem(STORAGE_KEY);
-    } catch {
-        throw new Error('Penyimpanan browser tidak dapat diakses.');
-    }
-
-    if (raw === null) {
-        const seeds = createSeedItems();
-        writeItems(seeds);
-        return seeds;
-    }
-
-    try {
-        const parsed = JSON.parse(raw);
-        if (!Array.isArray(parsed)) throw new Error('Format data tidak valid.');
-        return parsed;
-    } catch {
-        const seeds = createSeedItems();
-        writeItems(seeds);
-        return seeds;
-    }
+function isSameId(left, right) {
+    const a = normalizeItemId(left);
+    const b = normalizeItemId(right);
+    return Boolean(a && b && a === b);
 }
 
-function writeItems(items) {
-    try {
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-    } catch {
-        throw new Error('Data tidak dapat disimpan di browser. Periksa izin atau kapasitas penyimpanan.');
-    }
-    return items;
-}
+async function ensureStorageAdapter() {
+    if (activeStorageAdapter) return activeStorageAdapter;
 
-function nextItemId(items) {
-    return items.reduce((highest, item) => Math.max(highest, Number(item.id) || 0), 0) + 1;
-}
-
-function createItem(payload) {
-    const items = readItems();
-    const timestamp = new Date().toISOString();
-    const item = {
-        id: nextItemId(items),
-        tmdb_id: payload.tmdb_id ?? null,
-        title: String(payload.title || '').trim(),
-        category: payload.category,
-        genre: String(payload.genre || '').trim(),
-        platform: String(payload.platform || '').trim(),
-        status: payload.status || 'Belum Ditonton',
-        priority: payload.priority || 'Sedang',
-        rating: payload.rating ?? null,
-        notes: payload.notes ?? null,
-        poster_url: payload.poster_url ?? null,
-        source_type: payload.source_type || 'Manual',
-        created_at: timestamp,
-        updated_at: timestamp
-    };
-
-    items.push(item);
-    writeItems(items);
-    return item;
-}
-
-function updateItem(itemId, updates) {
-    const items = readItems();
-    const index = items.findIndex((item) => item.id === Number(itemId));
-    if (index === -1) throw new Error('Item tidak ditemukan.');
-
-    const editableFields = ['title', 'category', 'genre', 'platform', 'status', 'priority', 'rating', 'notes', 'poster_url'];
-    const updated = { ...items[index] };
-
-    for (const field of editableFields) {
-        if (Object.prototype.hasOwnProperty.call(updates, field)) {
-            updated[field] = updates[field];
-        }
+    if (!adapterInitPromise) {
+        adapterInitPromise = resolveStorageAdapter()
+            .then((resolved) => {
+                activeStorageAdapter = resolved.adapter || resolved;
+                state.storage.mode = resolved.mode || activeStorageAdapter.mode || 'demo';
+                state.storage.user = resolved.user || null;
+                state.storage.session = resolved.session || null;
+                return activeStorageAdapter;
+            })
+            .finally(() => {
+                adapterInitPromise = null;
+            });
     }
 
-    updated.updated_at = new Date().toISOString();
-    items[index] = updated;
-    writeItems(items);
+    return adapterInitPromise;
+}
+
+async function loadItemsFromStorage({ forceReload = false } = {}) {
+    if (state.allItemsLoaded && !forceReload) {
+        return state.allItems;
+    }
+
+    const adapter = await ensureStorageAdapter();
+    const items = await adapter.listItems();
+    state.allItems = Array.isArray(items) ? items : [];
+    state.allItemsLoaded = true;
+    return state.allItems;
+}
+
+async function createWatchlistItem(payload) {
+    const adapter = await ensureStorageAdapter();
+    const created = await adapter.createItem(payload);
+    state.allItems = [
+        created,
+        ...state.allItems.filter((item) => !isSameId(item.id, created.id))
+    ];
+    state.allItemsLoaded = true;
+    return created;
+}
+
+async function updateWatchlistItem(itemId, updates) {
+    const targetId = normalizeItemId(itemId);
+    if (!targetId) throw new Error('ID tontonan tidak valid.');
+
+    const adapter = await ensureStorageAdapter();
+    const updated = await adapter.updateItem(targetId, updates);
+    const exists = state.allItems.some((item) => isSameId(item.id, targetId));
+    state.allItems = exists
+        ? state.allItems.map((item) => (isSameId(item.id, targetId) ? updated : item))
+        : [updated, ...state.allItems];
+    state.allItemsLoaded = true;
     return updated;
 }
 
-function deleteItem(itemId) {
-    const items = readItems();
-    const remaining = items.filter((item) => item.id !== Number(itemId));
-    if (remaining.length === items.length) throw new Error('Item tidak ditemukan.');
-    writeItems(remaining);
+async function deleteWatchlistItem(itemId) {
+    const targetId = normalizeItemId(itemId);
+    if (!targetId) throw new Error('ID tontonan tidak valid.');
+
+    const adapter = await ensureStorageAdapter();
+    const result = await adapter.deleteItem(targetId);
+    state.allItems = state.allItems.filter((item) => !isSameId(item.id, targetId));
+    state.allItemsLoaded = true;
+    return result;
 }
 
 function normalizeText(value) {
@@ -636,7 +537,7 @@ function sortWatchlistItems(items, sort, completedOnly) {
     };
     const defaultOrder = (a, b) => {
         const field = completedOnly ? 'updated_at' : 'created_at';
-        return timestamp(b[field]) - timestamp(a[field]) || b.id - a.id;
+        return timestamp(b[field]) - timestamp(a[field]) || String(b.id).localeCompare(String(a.id));
     };
 
     const sorted = [...items];
@@ -654,7 +555,7 @@ function sortWatchlistItems(items, sort, completedOnly) {
             const bHasRating = Number.isInteger(b.rating);
             if (aHasRating !== bHasRating) return aHasRating ? -1 : 1;
             if (aHasRating && a.rating !== b.rating) return b.rating - a.rating;
-            return timestamp(b.updated_at) - timestamp(a.updated_at) || b.id - a.id;
+            return timestamp(b.updated_at) - timestamp(a.updated_at) || String(b.id).localeCompare(String(a.id));
         });
     } else {
         sorted.sort(defaultOrder);
@@ -674,12 +575,12 @@ function getCounts(items) {
     }, { active: 0, completed: 0 });
 }
 
-function queryWatchlist(options = {}) {
+async function queryWatchlist(options = {}) {
     const view = options.view || state.view;
     const filters = options.filters || state.filters;
     const sort = options.sort || filters.sort || 'newest';
     const completedOnly = view === 'completed';
-    const allItems = readItems();
+    const allItems = await loadItemsFromStorage({ forceReload: Boolean(options.forceReload) });
     const viewItems = sortWatchlistItems(
         allItems.filter((item) => (completedOnly ? item.status === 'Selesai' : item.status !== 'Selesai')),
         sort,
@@ -693,11 +594,11 @@ function queryWatchlist(options = {}) {
     };
 }
 
-function getSpinPool() {
+function getSpinPool(sourceItems = state.allItems) {
     const filters = state.spin.filters;
     const status = filters.status || 'Belum Ditonton';
 
-    return readItems()
+    return sourceItems
         .filter((item) => item.status !== 'Selesai')
         .filter((item) => {
             if (filters.category && filters.category !== 'All' && item.category !== filters.category) return false;
@@ -710,7 +611,7 @@ function getSpinPool() {
         .sort((a, b) => {
             const aTime = Date.parse(a.created_at || '') || 0;
             const bTime = Date.parse(b.created_at || '') || 0;
-            return aTime - bTime || a.id - b.id;
+            return aTime - bTime || String(a.id).localeCompare(String(b.id));
         });
 }
 
@@ -736,7 +637,7 @@ function buildRouletteCandidates(pool, winner) {
     while (cards.length < SPIN_CARD_COUNT) {
         const previous = cards[cards.length - 1];
         if (pool.length > 1 && previous) {
-            const alternatives = pool.filter((item) => item.id !== previous.id);
+            const alternatives = pool.filter((item) => !isSameId(item.id, previous.id));
             cards.push(alternatives[Math.floor(Math.random() * alternatives.length)]);
         } else {
             cards.push(pool[Math.floor(Math.random() * pool.length)]);
@@ -747,8 +648,9 @@ function buildRouletteCandidates(pool, winner) {
     return { cards, targetIndex: SPIN_TARGET_INDEX };
 }
 
-function createSpinResult() {
-    const pool = getSpinPool();
+async function createSpinResult() {
+    const allItems = await loadItemsFromStorage();
+    const pool = getSpinPool(allItems);
     if (pool.length === 0) {
         throw new Error('Tidak ada tontonan yang sesuai filter spin');
     }
@@ -1002,8 +904,10 @@ function watchCardMarkup(item, index) {
         ? escapeHTML(item.notes)
         : 'Belum ada catatan.';
 
+    const safeId = escapeHTML(item.id);
+
     return `
-        <article class="watch-card" style="--card-index:${index}" data-item-id="${item.id}">
+        <article class="watch-card" style="--card-index:${index}" data-item-id="${safeId}">
             <div class="poster-frame">
                 <div class="poster-fallback" style="--poster-hue:${hueFor(item.title)}" aria-hidden="true">
                     <span class="poster-fallback-category">${escapeHTML(item.category)}</span>
@@ -1017,7 +921,7 @@ function watchCardMarkup(item, index) {
                             class="poster-action"
                             type="button"
                             data-action="quick-status"
-                            data-id="${item.id}"
+                            data-id="${safeId}"
                             aria-label="${escapeHTML(quick.label)}"
                             title="${escapeHTML(quick.label)}"
                         >${svgIcon(quick.icon)}</button>
@@ -1025,7 +929,7 @@ function watchCardMarkup(item, index) {
                             class="poster-action poster-action--delete"
                             type="button"
                             data-action="delete"
-                            data-id="${item.id}"
+                            data-id="${safeId}"
                             aria-label="Hapus ${escapeHTML(item.title)}"
                             title="Hapus dari wishlist"
                         >${svgIcon('trash')}</button>
@@ -1050,10 +954,10 @@ function watchCardMarkup(item, index) {
                 <p class="card-note${!item.notes || !String(item.notes).trim() ? ' is-empty' : ''}">${note}</p>
 
                 <div class="card-actions">
-                    <button class="card-detail-button" type="button" data-action="detail" data-id="${item.id}">
+                    <button class="card-detail-button" type="button" data-action="detail" data-id="${safeId}">
                         ${svgIcon('eye')} Detail
                     </button>
-                    <button class="card-edit-button" type="button" data-action="edit" data-id="${item.id}">
+                    <button class="card-edit-button" type="button" data-action="edit" data-id="${safeId}">
                         ${svgIcon('pencil')} Edit &amp; status
                     </button>
                 </div>
@@ -1070,8 +974,10 @@ function completedCardMarkup(item, index) {
     const note = hasNotes ? escapeHTML(item.notes) : 'Belum ada ulasan. Tambahkan catatanmu setelah menonton.';
     const updatedAt = item.updated_at || item.created_at;
 
+    const safeId = escapeHTML(item.id);
+
     return `
-        <article class="watch-card watch-card--completed" style="--card-index:${index}" data-item-id="${item.id}">
+        <article class="watch-card watch-card--completed" style="--card-index:${index}" data-item-id="${safeId}">
             <div class="poster-frame">
                 <div class="poster-fallback" style="--poster-hue:${hueFor(item.title)}" aria-hidden="true">
                     <span class="poster-fallback-category">${escapeHTML(item.category)}</span>
@@ -1085,7 +991,7 @@ function completedCardMarkup(item, index) {
                             class="poster-action poster-action--delete"
                             type="button"
                             data-action="delete"
-                            data-id="${item.id}"
+                            data-id="${safeId}"
                             aria-label="Hapus ${escapeHTML(item.title)}"
                             title="Hapus dari daftar"
                         >${svgIcon('trash')}</button>
@@ -1116,15 +1022,15 @@ function completedCardMarkup(item, index) {
                 </div>
 
                 <div class="completed-action-row">
-                    <button class="completed-action completed-action--rating" type="button" data-action="edit" data-id="${item.id}" title="Beri rating atau edit ulasan" aria-label="Beri rating atau edit ulasan ${escapeHTML(item.title)}">
+                    <button class="completed-action completed-action--rating" type="button" data-action="edit" data-id="${safeId}" title="Beri rating atau edit ulasan" aria-label="Beri rating atau edit ulasan ${escapeHTML(item.title)}">
                         ${svgIcon('pencil')} Beri Rating
                     </button>
-                    <button class="completed-action completed-action--restore" type="button" data-action="restore" data-id="${item.id}" title="Kembalikan ke Wishlist" aria-label="Tonton lagi, kembalikan ${escapeHTML(item.title)} ke Wishlist">
+                    <button class="completed-action completed-action--restore" type="button" data-action="restore" data-id="${safeId}" title="Kembalikan ke Wishlist" aria-label="Tonton lagi, kembalikan ${escapeHTML(item.title)} ke Wishlist">
                         ${svgIcon('rotate')} Tonton Lagi
                     </button>
                 </div>
 
-                <button class="completed-detail-button" type="button" data-action="detail" data-id="${item.id}">
+                <button class="completed-detail-button" type="button" data-action="detail" data-id="${safeId}">
                     ${svgIcon('eye')} Lihat detail
                 </button>
             </div>
@@ -1230,7 +1136,7 @@ function renderWatchlistGrid() {
         .join('');
 }
 
-async function refreshWatchlist() {
+async function refreshWatchlist({ forceReload = false } = {}) {
     const requestId = ++state.requestId;
     state.loading = true;
     state.error = null;
@@ -1245,7 +1151,7 @@ async function refreshWatchlist() {
     syncLibraryUI();
 
     try {
-        const result = queryWatchlist();
+        const result = await queryWatchlist({ forceReload });
 
         if (requestId !== state.requestId) return;
 
@@ -1688,7 +1594,7 @@ function openEditor({ mode = 'create', itemId = null } = {}) {
     state.editor.returnFocus = document.activeElement;
     state.editor.open = true;
     state.editor.mode = mode;
-    state.editor.itemId = item ? item.id : null;
+    state.editor.itemId = item ? String(item.id) : null;
     state.editor.saving = false;
     state.editor.results = [];
     state.editor.selected = null;
@@ -1853,8 +1759,8 @@ async function handleEditorSubmit(event) {
 
     try {
         const savedItem = isEdit
-            ? updateItem(itemId, payload)
-            : createItem(payload);
+            ? await updateWatchlistItem(itemId, payload)
+            : await createWatchlistItem(payload);
 
         const becameCompleted = Boolean(
             isEdit &&
@@ -1886,8 +1792,10 @@ async function handleEditorSubmit(event) {
         }
     } catch (error) {
         setEditorSaving(false);
+        const errorMessage = error.message || 'Gagal menyimpan tontonan.';
         els.formError.hidden = false;
-        els.formError.textContent = error.message || 'Gagal menyimpan tontonan.';
+        els.formError.textContent = errorMessage;
+        showToast(errorMessage, 'error');
     }
 }
 
@@ -2063,21 +1971,27 @@ function requestDeleteItem(itemId, button = null) {
     const item = findItem(itemId);
     if (!item) return;
 
-    if (button) button.disabled = true;
+    const lockKey = String(item.id);
+    if (state.mutatingIds.has(lockKey)) return;
 
     openConfirm({
         title: 'Hapus dari wishlist?',
         message: `“${item.title}” akan dihapus permanen dari daftar tontonanmu.`,
         confirmLabel: 'Ya, hapus',
         action: async () => {
+            if (state.mutatingIds.has(lockKey)) return;
+            state.mutatingIds.add(lockKey);
+            if (button) button.disabled = true;
+
             try {
-                deleteItem(item.id);
-                if (state.spin.winner && state.spin.winner.id === item.id) {
+                await deleteWatchlistItem(item.id);
+                if (state.spin.winner && isSameId(state.spin.winner.id, item.id)) {
                     closeSpinModal({ restoreFocus: false });
                 }
                 showToast(`“${item.title}” dihapus dari wishlist.`, 'success');
                 await refreshWatchlist();
             } finally {
+                state.mutatingIds.delete(lockKey);
                 if (button) button.disabled = false;
             }
         }
@@ -2088,11 +2002,15 @@ async function cycleItemStatus(itemId, button = null) {
     const item = findItem(itemId);
     if (!item) return;
 
+    const lockKey = String(item.id);
+    if (state.mutatingIds.has(lockKey)) return;
+
     const quick = quickStatusMeta(item.status);
+    state.mutatingIds.add(lockKey);
     if (button) button.disabled = true;
 
     try {
-        updateItem(item.id, { status: quick.next });
+        await updateWatchlistItem(item.id, { status: quick.next });
         await refreshWatchlist();
 
         if (quick.next === 'Selesai') {
@@ -2103,6 +2021,8 @@ async function cycleItemStatus(itemId, button = null) {
     } catch (error) {
         showToast(error.message || 'Gagal mengubah status.', 'error');
         if (button) button.disabled = false;
+    } finally {
+        state.mutatingIds.delete(lockKey);
     }
 }
 
@@ -2111,21 +2031,31 @@ async function restoreItemToWishlist(itemId, button = null) {
     if (!item) return;
 
     if (item.status !== 'Selesai') return;
+
+    const lockKey = String(item.id);
+    if (state.mutatingIds.has(lockKey)) return;
+    state.mutatingIds.add(lockKey);
     if (button) button.disabled = true;
 
     try {
-        updateItem(item.id, { status: 'Belum Ditonton' });
+        await updateWatchlistItem(item.id, { status: 'Belum Ditonton' });
         await refreshWatchlist();
         showToast(`“${item.title}” kembali ke Wishlist.`, 'success');
     } catch (error) {
         showToast(error.message || 'Gagal mengembalikan tontonan ke Wishlist.', 'error');
         if (button) button.disabled = false;
+    } finally {
+        state.mutatingIds.delete(lockKey);
     }
 }
 
 function findItem(itemId) {
-    return state.library.find((item) => item.id === Number(itemId))
-        || state.items.find((item) => item.id === Number(itemId))
+    const targetId = normalizeItemId(itemId);
+    if (!targetId) return null;
+
+    return state.allItems.find((item) => isSameId(item.id, targetId))
+        || state.library.find((item) => isSameId(item.id, targetId))
+        || state.items.find((item) => isSameId(item.id, targetId))
         || null;
 }
 
@@ -2147,12 +2077,16 @@ async function updateStatusFromDetail(itemId, button = null) {
     const item = findItem(itemId);
     if (!item) return;
 
+    const lockKey = String(item.id);
+    if (state.mutatingIds.has(lockKey)) return;
+
     const wasCompleted = item.status === 'Selesai';
     const quick = quickStatusMeta(item.status);
+    state.mutatingIds.add(lockKey);
     if (button) button.disabled = true;
 
     try {
-        updateItem(item.id, { status: quick.next });
+        await updateWatchlistItem(item.id, { status: quick.next });
         closeDetail({ restoreFocus: false });
         await refreshWatchlist();
 
@@ -2166,6 +2100,8 @@ async function updateStatusFromDetail(itemId, button = null) {
     } catch (error) {
         showToast(error.message || 'Gagal mengubah status.', 'error');
         if (button) button.disabled = false;
+    } finally {
+        state.mutatingIds.delete(lockKey);
     }
 }
 
@@ -2234,10 +2170,10 @@ function openDetail(itemId) {
                 </div>
 
                 <div class="detail-actions">
-                    <button class="button-primary" type="button" data-detail-action="edit" data-id="${item.id}">
+                    <button class="button-primary" type="button" data-detail-action="edit" data-id="${escapeHTML(item.id)}">
                         ${svgIcon('pencil')} Edit &amp; ubah status
                     </button>
-                    <button class="button-ghost" type="button" data-detail-action="status" data-id="${item.id}">
+                    <button class="button-ghost" type="button" data-detail-action="status" data-id="${escapeHTML(item.id)}">
                         ${svgIcon(quick.icon)} ${statusActionLabel}
                     </button>
                     <button class="button-ghost" type="button" data-close-modal="detail">Tutup</button>
@@ -2265,7 +2201,8 @@ function bindDetailEvents() {
         const actionButton = event.target.closest('[data-detail-action]');
         if (!actionButton) return;
 
-        const itemId = Number(actionButton.dataset.id);
+        const itemId = normalizeItemId(actionButton.dataset.id);
+        if (!itemId) return;
         const action = actionButton.dataset.detailAction;
 
         if (action === 'edit') {
@@ -2332,7 +2269,7 @@ async function refreshSpinLibrary() {
     const requestId = ++state.spin.libraryRequestId;
 
     try {
-        const result = queryWatchlist({
+        const result = await queryWatchlist({
             view: 'active',
             filters: createDefaultFilters(),
             sort: 'priority'
@@ -2577,7 +2514,7 @@ async function triggerSpin() {
     setSpinButtonState({ loading: true, label: 'MENGACAK...' });
 
     try {
-        const payload = createSpinResult();
+        const payload = await createSpinResult();
 
         if (
             requestId !== state.spin.requestId ||
@@ -2635,7 +2572,7 @@ async function startWatchingFromSpin() {
     setSpinActionButtonsBusy(true);
 
     try {
-        updateItem(winner.id, { status: 'Sedang Ditonton' });
+        await updateWatchlistItem(winner.id, { status: 'Sedang Ditonton' });
 
         closeSpinModal({ restoreFocus: true });
         showToast(`Selamat menonton “${winner.title}”! Status diperbarui.`, 'success');
@@ -2656,7 +2593,7 @@ function deleteWinnerFromSpin() {
         message: `“${winner.title}” akan dihapus permanen. Kamu bisa memilih tontonan lain setelahnya.`,
         confirmLabel: 'Ya, hapus',
         action: async () => {
-            deleteItem(winner.id);
+            await deleteWatchlistItem(winner.id);
             closeSpinModal({ restoreFocus: false });
             showToast(`“${winner.title}” dihapus dari wishlist.`, 'success');
             await refreshWatchlist();
@@ -2897,7 +2834,7 @@ function bindMainEvents() {
             } else if (gridAction.dataset.gridAction === 'view-completed') {
                 switchMainView('completed');
             } else if (gridAction.dataset.gridAction === 'retry') {
-                refreshWatchlist();
+                refreshWatchlist({ forceReload: true });
             }
             return;
         }
@@ -2906,14 +2843,15 @@ function bindMainEvents() {
         if (!actionButton) return;
 
         const action = actionButton.dataset.action;
-        const itemId = Number(actionButton.dataset.id);
+        const itemId = normalizeItemId(actionButton.dataset.id);
+        if (!itemId) return;
 
         if (action === 'quick-status') {
             cycleItemStatus(itemId, actionButton);
         } else if (action === 'restore') {
             restoreItemToWishlist(itemId, actionButton);
         } else if (action === 'delete') {
-            requestDeleteItem(itemId);
+            requestDeleteItem(itemId, actionButton);
         } else if (action === 'detail') {
             openDetail(itemId);
         } else if (action === 'edit') {
@@ -2970,7 +2908,7 @@ function bindMainEvents() {
 }
 
 // Init
-function initApp() {
+async function initApp() {
     bindMainEvents();
     bindEditorEvents();
     bindDetailEvents();
@@ -2981,7 +2919,10 @@ function initApp() {
     els.winnerPanel.setAttribute('aria-live', 'polite');
 
     renderSkeletons();
-    refreshWatchlist();
+    syncLibraryUI();
+
+    await ensureStorageAdapter();
+    await refreshWatchlist({ forceReload: true });
 }
 
 if (document.readyState === 'loading') {
