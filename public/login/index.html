@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Masuk atau daftar akun WatchSpin untuk menyinkronkan wishlist film dan series lintas perangkat, atau coba langsung Mode Demo tanpa akun.">
+    <meta name="theme-color" content="#F25C2A">
+    <title>Masuk atau Daftar — WatchSpin</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23F25C2A'/%3E%3Ccircle cx='32' cy='32' r='17' fill='none' stroke='white' stroke-width='5' stroke-dasharray='18 10'/%3E%3Ccircle cx='32' cy='32' r='5' fill='white'/%3E%3C/svg%3E">
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem('watchspin_theme');
+                var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+                var theme = saved === 'dark' || saved === 'light' ? saved : (prefersDark ? 'dark' : 'light');
+                document.documentElement.setAttribute('data-theme', theme);
+                document.documentElement.classList.toggle('dark', theme === 'dark');
+                document.documentElement.style.colorScheme = theme;
+            } catch (e) {
+                document.documentElement.setAttribute('data-theme', 'light');
+            }
+        })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/login/login.css">
+</head>
+<body class="auth-body">
+    <a class="skip-link" href="#authCard">Lewati ke formulir autentikasi</a>
+
+    <div class="auth-shell">
+        <div class="auth-ambient" aria-hidden="true">
+            <span class="auth-glow auth-glow--primary"></span>
+            <span class="auth-glow auth-glow--secondary"></span>
+        </div>
+
+        <header class="auth-header" id="siteHeader">
+            <div class="container auth-header-inner">
+                <a class="brand" href="/" aria-label="WatchSpin — beranda">
+                    <span class="brand-mark" aria-hidden="true">
+                        <svg viewBox="0 0 32 32" fill="none">
+                            <circle cx="16" cy="16" r="9.5" stroke="currentColor" stroke-width="2.4" stroke-dasharray="4.8 4.8"/>
+                            <circle cx="16" cy="16" r="2.6" fill="currentColor"/>
+                            <path d="M16 3.5v3M16 25.5v3M3.5 16h3M25.5 16h3" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+                        </svg>
+                    </span>
+                    <span class="brand-text">WatchSpin<span class="brand-dot">.</span></span>
+                </a>
+
+                <div class="auth-header-actions">
+                    <button class="theme-toggle" id="themeToggle" type="button" aria-label="Aktifkan mode gelap" aria-pressed="false">
+                        <span class="theme-toggle-icon theme-toggle-icon--sun" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="4.2"/>
+                                <path d="M12 2.5v2.2M12 19.3v2.2M4.93 4.93l1.56 1.56M17.51 17.51l1.56 1.56M2.5 12h2.2M19.3 12h2.2M4.93 19.07l1.56-1.56M17.51 6.49l1.56-1.56"/>
+                            </svg>
+                        </span>
+                        <span class="theme-toggle-icon theme-toggle-icon--moon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.8 6.8 0 0 0 9.8 9.8Z"/>
+                            </svg>
+                        </span>
+                        <span class="theme-toggle-label" id="themeToggleLabel">Mode Gelap</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <main class="auth-main container" id="mainContent">
+            <section class="auth-card" id="authCard" aria-labelledby="authTitle">
+                <div class="auth-intro">
+                    <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> SINKRONISASI WISHLIST</p>
+                    <h1 class="auth-title" id="authTitle">Simpan tontonanmu di semua perangkat.</h1>
+                    <p class="auth-subtitle" id="authSubtitle">Masuk atau buat akun untuk menyinkronkan wishlist film, rating pribadi, dan riwayat tontonanmu secara otomatis.</p>
+                </div>
+
+                <div class="auth-tabs" id="authTabs" role="tablist" aria-label="Pilih mode autentikasi">
+                    <button class="auth-tab is-active" id="tabLogin" type="button" role="tab" data-auth-tab="login" aria-selected="true" aria-controls="panelLogin" tabindex="0">
+                        Masuk
+                    </button>
+                    <button class="auth-tab" id="tabRegister" type="button" role="tab" data-auth-tab="register" aria-selected="false" aria-controls="panelRegister" tabindex="-1">
+                        Daftar
+                    </button>
+                </div>
+
+                <div class="auth-alerts" id="authAlerts" aria-live="polite" aria-atomic="false">
+                    <div class="auth-notice auth-notice--warning" id="cloudNotice" role="status" hidden>
+                        <span class="auth-notice-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="9"/>
+                                <path d="M12 8v5M12 16.5v.1"/>
+                            </svg>
+                        </span>
+                        <p id="cloudNoticeText">Login cloud belum tersedia saat ini. Kamu tetap dapat langsung memakai Mode Demo di bagian bawah.</p>
+                    </div>
+
+                    <div class="auth-notice" id="authNotice" role="status" hidden>
+                        <span class="auth-notice-icon" id="authNoticeIcon" aria-hidden="true"></span>
+                        <p id="authNoticeText"></p>
+                    </div>
+                </div>
+
+                <div class="auth-panel" id="panelLogin" role="tabpanel" aria-labelledby="tabLogin">
+                    <form class="auth-form" id="loginForm" novalidate>
+                        <div class="auth-field">
+                            <label for="loginEmail">Email</label>
+                            <input id="loginEmail" name="email" type="email" inputmode="email" autocomplete="email" placeholder="nama@email.com" required>
+                        </div>
+
+                        <div class="auth-field">
+                            <label for="loginPassword">Kata Sandi</label>
+                            <div class="password-input-wrap">
+                                <input id="loginPassword" name="password" type="password" autocomplete="current-password" placeholder="Masukkan kata sandi" required>
+                                <button class="password-toggle" type="button" data-toggle-password="loginPassword" aria-label="Tampilkan kata sandi" aria-pressed="false">
+                                    <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/>
+                                        <circle cx="12" cy="12" r="3"/>
+                                    </svg>
+                                    <svg class="icon-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 19c-6 0-9.5-7-9.5-7a18.45 18.45 0 0 1 5.06-5.94"/>
+                                        <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c6 0 9.5 7 9.5 7a18.5 18.5 0 0 1-2.16 3.19"/>
+                                        <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/>
+                                        <path d="m1 1 22 22"/>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+
+                        <button class="auth-submit" id="loginSubmitBtn" type="submit">
+                            <span class="auth-submit-label">Masuk ke WatchSpin</span>
+                        </button>
+                    </form>
+                </div>
+
+                <div class="auth-panel" id="panelRegister" role="tabpanel" aria-labelledby="tabRegister" hidden>
+                    <form class="auth-form" id="registerForm" novalidate>
+                        <div class="auth-field">
+                            <label for="registerName">Nama Panggilan <span class="auth-optional">opsional</span></label>
+                            <input id="registerName" name="full_name" type="text" autocomplete="name" maxlength="80" placeholder="Contoh: Raka">
+                        </div>
+
+                        <div class="auth-field">
+                            <label for="registerEmail">Email</label>
+                            <input id="registerEmail" name="email" type="email" inputmode="email" autocomplete="email" placeholder="nama@email.com" required>
+                        </div>
+
+                        <div class="auth-field">
+                            <label for="registerPassword">Kata Sandi</label>
+                            <div class="password-input-wrap">
+                                <input id="registerPassword" name="password" type="password" autocomplete="new-password" minlength="6" placeholder="Minimal 6 karakter" required>
+                                <button class="password-toggle" type="button" data-toggle-password="registerPassword" aria-label="Tampilkan kata sandi" aria-pressed="false">
+                                    <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/>
+                                        <circle cx="12" cy="12" r="3"/>
+                                    </svg>
+                                    <svg class="icon-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 19c-6 0-9.5-7-9.5-7a18.45 18.45 0 0 1 5.06-5.94"/>
+                                        <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c6 0 9.5 7 9.5 7a18.5 18.5 0 0 1-2.16 3.19"/>
+                                        <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/>
+                                        <path d="m1 1 22 22"/>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="auth-field">
+                            <label for="registerConfirmPassword">Konfirmasi Kata Sandi</label>
+                            <div class="password-input-wrap">
+                                <input id="registerConfirmPassword" name="confirm_password" type="password" autocomplete="new-password" minlength="6" placeholder="Ketik ulang kata sandi" required>
+                                <button class="password-toggle" type="button" data-toggle-password="registerConfirmPassword" aria-label="Tampilkan konfirmasi kata sandi" aria-pressed="false">
+                                    <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/>
+                                        <circle cx="12" cy="12" r="3"/>
+                                    </svg>
+                                    <svg class="icon-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 19c-6 0-9.5-7-9.5-7a18.45 18.45 0 0 1 5.06-5.94"/>
+                                        <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c6 0 9.5 7 9.5 7a18.5 18.5 0 0 1-2.16 3.19"/>
+                                        <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/>
+                                        <path d="m1 1 22 22"/>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+
+                        <button class="auth-submit" id="registerSubmitBtn" type="submit">
+                            <span class="auth-submit-label">Buat Akun</span>
+                        </button>
+                    </form>
+                </div>
+
+                <div class="auth-divider" role="separator" aria-label="atau">
+                    <span>atau</span>
+                </div>
+
+                <button class="auth-google-btn" id="googleAuthBtn" type="button">
+                    <svg class="google-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                        <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.54-5.17 3.54-8.97Z"/>
+                        <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14A11.99 11.99 0 0 0 12 24Z"/>
+                        <path fill="#FBBC05" d="M5.28 14.24a7.18 7.18 0 0 1 0-4.48V6.62H1.29a12.01 12.01 0 0 0 0 10.76l3.99-3.14Z"/>
+                        <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0A11.99 11.99 0 0 0 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/>
+                    </svg>
+                    <span class="auth-google-label">Lanjutkan dengan Google</span>
+                </button>
+
+                <div class="auth-demo-section">
+                    <a class="auth-demo-btn" id="demoAccessLink" href="/app?mode=demo">
+                        <span class="auth-demo-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M16 3h5v5M21 3l-6.5 6.5a4 4 0 0 1-5.7 0l-.6-.6a4 4 0 0 0-5.7 0L3 8.4"/>
+                                <path d="M3 21l4.5-4.5a4 4 0 0 1 5.7 0l.6.6a4 4 0 0 0 5.7 0L21 15.6"/>
+                            </svg>
+                        </span>
+                        <span>Coba Akun Demo (Tanpa Login)</span>
+                    </a>
+                    <p class="auth-demo-note">Mode Demo memakai 6 film contoh yang tersimpan di browser ini tanpa perlu membuat akun.</p>
+                </div>
+            </section>
+        </main>
+
+        <footer class="auth-footer container">
+            <div class="footer-brand">
+                <span class="footer-mark" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M21 3l-6.5 6.5a4 4 0 0 1-5.7 0l-.6-.6a4 4 0 0 0-5.7 0L3 8.4"/><path d="M3 21l4.5-4.5a4 4 0 0 1 5.7 0l.6.6a4 4 0 0 0 5.7 0L21 15.6"/></svg>
+                </span>
+                WatchSpin
+            </div>
+            <p>Catat, acak, tonton.</p>
+        </footer>
+    </div>
+
+    <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="false"></div>
+
+    <noscript>
+        <div class="noscript-banner">Aktifkan JavaScript di browser kamu untuk masuk ke akun WatchSpin, atau buka <a href="/app?mode=demo">Mode Demo</a>.</div>
+    </noscript>
+
+    <script type="module" src="/js/supabase-client.js"></script>
+    <script type="module" src="/js/login.js"></script>
+</body>
+</html>
