@@ -1,4 +1,25 @@
+import {
+    getCurrentSession,
+    getSupabaseClient,
+    onAuthStateChange,
+    signOut
+} from './js/supabase-client.js';
 import { resolveStorageAdapter } from './js/storage-adapter.js';
+
+const THEME_STORAGE_KEY = 'watchspin_theme';
+const OAUTH_CLEANUP_PARAMS = [
+    'code',
+    'access_token',
+    'refresh_token',
+    'expires_in',
+    'expires_at',
+    'token_type',
+    'provider_token',
+    'provider_refresh_token',
+    'error',
+    'error_code',
+    'error_description'
+];
 
 const PRIORITY_META = {
     Tinggi: { label: 'HIGH', modifier: 'high', fullLabel: 'HIGH PRIORITY' },
@@ -51,6 +72,14 @@ const state = {
         user: null,
         session: null
     },
+    auth: {
+        ready: false,
+        menuOpen: false,
+        loggingOut: false,
+        redirecting: false,
+        unsubscribe: null
+    },
+    theme: 'light',
     items: [],
     library: [],
     loaded: false,
@@ -112,7 +141,25 @@ const els = {
     globalSearch: document.getElementById('globalSearch'),
     searchToggle: document.getElementById('searchToggle'),
     searchClear: document.getElementById('searchClear'),
+    themeToggle: document.getElementById('themeToggle'),
     addButton: document.getElementById('addButton'),
+    headerAccount: document.getElementById('headerAccount'),
+    headerLoginLink: document.getElementById('headerLoginLink'),
+    accountMenu: document.getElementById('accountMenu'),
+    userMenuButton: document.getElementById('userMenuButton'),
+    userAvatarWrap: document.getElementById('userAvatarWrap'),
+    userAvatarImg: document.getElementById('userAvatarImg'),
+    userAvatarInitials: document.getElementById('userAvatarInitials'),
+    userDisplayName: document.getElementById('userDisplayName'),
+    userDropdown: document.getElementById('userDropdown'),
+    dropdownUserName: document.getElementById('dropdownUserName'),
+    dropdownUserEmail: document.getElementById('dropdownUserEmail'),
+    dropdownSyncBadge: document.getElementById('dropdownSyncBadge'),
+    dropdownSyncText: document.getElementById('dropdownSyncText'),
+    dropdownModeLink: document.getElementById('dropdownModeLink'),
+    dropdownModeLinkText: document.getElementById('dropdownModeLinkText'),
+    logoutButton: document.getElementById('logoutButton'),
+    logoutButtonText: document.getElementById('logoutButtonText'),
     statTotal: document.getElementById('statTotal'),
     statUnwatched: document.getElementById('statUnwatched'),
     statDone: document.getElementById('statDone'),
@@ -416,9 +463,345 @@ async function requestJSON(path, options = {}) {
     return payload;
 }
 
-// Storage adapter bridge (Demo localStorage vs Cloud Supabase)
+// Theme, Auth Session, OAuth Callback & Storage Adapter Bridge
 let activeStorageAdapter = null;
 let adapterInitPromise = null;
+
+function resolveInitialTheme() {
+    try {
+        const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
+        if (saved === 'dark' || saved === 'light') return saved;
+    } catch {
+        // Ignore storage read blocks
+    }
+
+    const currentAttr = document.documentElement.getAttribute('data-theme');
+    if (currentAttr === 'dark' || currentAttr === 'light') return currentAttr;
+
+    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        return 'dark';
+    }
+
+    return 'light';
+}
+
+function applyTheme(theme, { persist = false } = {}) {
+    const normalized = theme === 'dark' ? 'dark' : 'light';
+    const isDark = normalized === 'dark';
+    state.theme = normalized;
+
+    document.documentElement.setAttribute('data-theme', normalized);
+    document.documentElement.classList.toggle('dark', isDark);
+    document.documentElement.style.colorScheme = normalized;
+
+    if (els.themeToggle) {
+        els.themeToggle.setAttribute('aria-pressed', String(isDark));
+        els.themeToggle.setAttribute(
+            'aria-label',
+            isDark ? 'Aktifkan mode terang' : 'Aktifkan mode gelap'
+        );
+    }
+
+    if (persist) {
+        try {
+            window.localStorage.setItem(THEME_STORAGE_KEY, normalized);
+        } catch {
+            // Ignore storage write blocks
+        }
+    }
+}
+
+function toggleTheme() {
+    applyTheme(state.theme === 'dark' ? 'light' : 'dark', { persist: true });
+}
+
+function decodeOAuthParam(raw) {
+    if (!raw) return '';
+    try {
+        return decodeURIComponent(String(raw).replace(/\+/g, ' ')).trim();
+    } catch {
+        return String(raw).replace(/\+/g, ' ').trim();
+    }
+}
+
+function inspectOAuthUrl() {
+    const searchParams = new URLSearchParams(window.location.search || '');
+    const rawHash = window.location.hash ? window.location.hash.replace(/^#/, '') : '';
+    const hashParams = new URLSearchParams(rawHash);
+
+    const error = searchParams.get('error') || hashParams.get('error') || '';
+    const errorCode = searchParams.get('error_code') || hashParams.get('error_code') || '';
+    const errorDesc = decodeOAuthParam(
+        searchParams.get('error_description') || hashParams.get('error_description') || ''
+    );
+    const code = searchParams.get('code') || '';
+
+    let errorMessage = '';
+    if (error || errorCode || errorDesc) {
+        const combined = `${error} ${errorCode} ${errorDesc}`.toLowerCase();
+        if (combined.includes('access_denied') || combined.includes('access denied')) {
+            errorMessage = 'Proses masuk dengan Google dibatalkan atau akses ditolak.';
+        } else if (combined.includes('expired') || combined.includes('flow_state')) {
+            errorMessage = 'Sesi autentikasi telah kedaluwarsa. Silakan coba masuk kembali.';
+        } else {
+            errorMessage = 'Autentikasi tidak dapat diselesaikan. Silakan coba masuk kembali.';
+        }
+    }
+
+    const hasSensitiveParams = OAUTH_CLEANUP_PARAMS.some(
+        (key) => searchParams.has(key) || hashParams.has(key)
+    );
+
+    return {
+        code,
+        errorMessage,
+        hasSensitiveParams
+    };
+}
+
+function cleanOAuthParamsFromUrl() {
+    try {
+        const currentUrl = new URL(window.location.href);
+        let modified = false;
+
+        const hadOAuthQuery = OAUTH_CLEANUP_PARAMS.some((key) => currentUrl.searchParams.has(key));
+        for (const key of OAUTH_CLEANUP_PARAMS) {
+            if (currentUrl.searchParams.has(key)) {
+                currentUrl.searchParams.delete(key);
+                modified = true;
+            }
+        }
+        if (hadOAuthQuery && currentUrl.searchParams.has('state')) {
+            currentUrl.searchParams.delete('state');
+            modified = true;
+        }
+
+        if (currentUrl.hash) {
+            const hashParams = new URLSearchParams(currentUrl.hash.replace(/^#/, ''));
+            let hashModified = false;
+            for (const key of [...OAUTH_CLEANUP_PARAMS, 'state', 'type']) {
+                if (hashParams.has(key)) {
+                    hashParams.delete(key);
+                    hashModified = true;
+                }
+            }
+            if (hashModified) {
+                const remainingHash = hashParams.toString();
+                currentUrl.hash = remainingHash ? `#${remainingHash}` : '';
+                modified = true;
+            }
+        }
+
+        if (modified) {
+            const cleanTarget = `${currentUrl.pathname}${currentUrl.search}${currentUrl.hash}`;
+            window.history.replaceState(window.history.state, document.title, cleanTarget);
+        }
+    } catch {
+        // Ignore URL cleanup errors in restricted environments
+    }
+}
+
+function deriveUserProfile(user) {
+    if (!user || typeof user !== 'object') return null;
+
+    const email = String(user.email || '').trim();
+    const meta = user.user_metadata && typeof user.user_metadata === 'object'
+        ? user.user_metadata
+        : {};
+    const rawName = String(meta.full_name || meta.name || meta.preferred_username || '').trim();
+    const emailPrefix = email ? email.split('@')[0] : '';
+    const displayName = rawName || emailPrefix || 'Pengguna';
+    const fullName = rawName || emailPrefix || 'Pengguna WatchSpin';
+
+    const candidateAvatar = String(meta.avatar_url || meta.picture || '').trim();
+    const avatarUrl = /^https?:\/\//i.test(candidateAvatar) ? candidateAvatar : '';
+
+    const words = displayName
+        .replace(/[^a-zA-Z0-9\s]/g, ' ')
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean);
+
+    let initials = 'U';
+    if (words.length >= 2) {
+        initials = `${words[0][0]}${words[1][0]}`.toUpperCase();
+    } else if (words.length === 1 && words[0].length > 0) {
+        initials = words[0].slice(0, 1).toUpperCase();
+    } else if (emailPrefix) {
+        initials = emailPrefix.slice(0, 1).toUpperCase();
+    }
+
+    return {
+        email: email || 'Akun terhubung',
+        displayName,
+        fullName,
+        avatarUrl,
+        initials
+    };
+}
+
+function openAccountMenu() {
+    if (!els.accountMenu || els.accountMenu.hidden || !els.userDropdown || !els.userMenuButton) return;
+    if (els.headerSearch && els.headerSearch.classList.contains('is-open')) {
+        closeHeaderSearch();
+    }
+    state.auth.menuOpen = true;
+    els.userDropdown.hidden = false;
+    els.userMenuButton.setAttribute('aria-expanded', 'true');
+}
+
+function closeAccountMenu({ restoreFocus = false } = {}) {
+    if (!state.auth.menuOpen && (!els.userDropdown || els.userDropdown.hidden)) return;
+    state.auth.menuOpen = false;
+    if (els.userDropdown) els.userDropdown.hidden = true;
+    if (els.userMenuButton) {
+        els.userMenuButton.setAttribute('aria-expanded', 'false');
+        if (restoreFocus) focusElement(els.userMenuButton);
+    }
+}
+
+function toggleAccountMenu() {
+    if (state.auth.menuOpen) {
+        closeAccountMenu();
+    } else {
+        openAccountMenu();
+    }
+}
+
+function syncAccountUI() {
+    if (!els.headerLoginLink || !els.accountMenu) return;
+
+    const profile = deriveUserProfile(state.storage.user);
+    if (!profile) {
+        closeAccountMenu();
+        els.accountMenu.hidden = true;
+        els.headerLoginLink.hidden = false;
+        return;
+    }
+
+    els.headerLoginLink.hidden = true;
+    els.accountMenu.hidden = false;
+
+    if (els.userDisplayName) els.userDisplayName.textContent = profile.displayName;
+    if (els.userAvatarInitials) els.userAvatarInitials.textContent = profile.initials;
+    if (els.userMenuButton) {
+        els.userMenuButton.setAttribute('aria-label', `Menu akun ${profile.displayName}`);
+    }
+
+    if (els.userAvatarImg) {
+        if (profile.avatarUrl) {
+            els.userAvatarImg.classList.remove('is-broken');
+            els.userAvatarImg.src = profile.avatarUrl;
+            els.userAvatarImg.alt = '';
+            els.userAvatarImg.hidden = false;
+        } else {
+            els.userAvatarImg.hidden = true;
+            els.userAvatarImg.removeAttribute('src');
+        }
+    }
+
+    if (els.dropdownUserName) els.dropdownUserName.textContent = profile.fullName;
+    if (els.dropdownUserEmail) {
+        els.dropdownUserEmail.textContent = profile.email;
+        els.dropdownUserEmail.title = profile.email;
+    }
+
+    const isDemoPreview = state.storage.mode !== 'cloud';
+    if (els.dropdownSyncBadge) {
+        els.dropdownSyncBadge.classList.toggle('is-demo-preview', isDemoPreview);
+    }
+    if (els.dropdownSyncText) {
+        els.dropdownSyncText.textContent = isDemoPreview
+            ? 'Sedang meninjau Mode Demo'
+            : 'Sinkron Cloud Aktif';
+    }
+
+    if (els.dropdownModeLink && els.dropdownModeLinkText) {
+        if (isDemoPreview) {
+            els.dropdownModeLink.setAttribute('href', '/app');
+            els.dropdownModeLinkText.textContent = 'Kembali ke Akun Saya';
+        } else {
+            els.dropdownModeLink.setAttribute('href', '/app?mode=demo');
+            els.dropdownModeLinkText.textContent = 'Buka Mode Demo';
+        }
+    }
+}
+
+function clearCloudMemoryState() {
+    activeStorageAdapter = null;
+    state.storage.user = null;
+    state.storage.session = null;
+    state.storage.mode = 'demo';
+    state.allItems = [];
+    state.allItemsLoaded = false;
+    state.items = [];
+    state.library = [];
+    state.spin.library = [];
+    state.counts = { active: 0, completed: 0 };
+}
+
+function redirectToLoggedOutLogin() {
+    if (state.auth.redirecting) return;
+    state.auth.redirecting = true;
+    window.location.replace('/login?logged_out=1');
+}
+
+async function handleLogoutClick() {
+    if (state.auth.loggingOut || state.auth.redirecting) return;
+
+    state.auth.loggingOut = true;
+    if (els.logoutButton) els.logoutButton.disabled = true;
+    if (els.logoutButtonText) els.logoutButtonText.textContent = 'Keluar...';
+
+    const { error } = await signOut();
+    if (error) {
+        state.auth.loggingOut = false;
+        if (els.logoutButton) els.logoutButton.disabled = false;
+        if (els.logoutButtonText) els.logoutButtonText.textContent = 'Keluar';
+        showToast('Gagal keluar dari akun. Periksa koneksi internet kamu lalu coba lagi.', 'error');
+        return;
+    }
+
+    closeAccountMenu();
+    clearCloudMemoryState();
+    redirectToLoggedOutLogin();
+}
+
+function registerSessionListener() {
+    if (state.auth.unsubscribe) return;
+
+    onAuthStateChange((event, nextSession) => {
+        if (state.auth.redirecting || state.auth.loggingOut) return;
+
+        if (event === 'INITIAL_SESSION' || event === 'TOKEN_REFRESHED') {
+            if (nextSession && nextSession.user) {
+                state.storage.session = nextSession;
+                state.storage.user = nextSession.user;
+                syncAccountUI();
+            }
+            return;
+        }
+
+        if (event === 'USER_UPDATED' && nextSession && nextSession.user) {
+            state.storage.session = nextSession;
+            state.storage.user = nextSession.user;
+            syncAccountUI();
+            return;
+        }
+
+        if (event === 'SIGNED_OUT') {
+            const wasCloud = state.storage.mode === 'cloud';
+            clearCloudMemoryState();
+            if (wasCloud) {
+                redirectToLoggedOutLogin();
+            } else {
+                syncAccountUI();
+            }
+        }
+    }).then((sub) => {
+        state.auth.unsubscribe = sub?.unsubscribe || null;
+    });
+}
 
 function normalizeItemId(value) {
     const normalized = String(value ?? '').trim();
@@ -435,17 +818,67 @@ async function ensureStorageAdapter() {
     if (activeStorageAdapter) return activeStorageAdapter;
 
     if (!adapterInitPromise) {
-        adapterInitPromise = resolveStorageAdapter()
-            .then((resolved) => {
-                activeStorageAdapter = resolved.adapter || resolved;
-                state.storage.mode = resolved.mode || activeStorageAdapter.mode || 'demo';
-                state.storage.user = resolved.user || null;
-                state.storage.session = resolved.session || null;
-                return activeStorageAdapter;
-            })
-            .finally(() => {
-                adapterInitPromise = null;
+        adapterInitPromise = (async () => {
+            const oauthState = inspectOAuthUrl();
+            let oauthErrorMessage = oauthState.errorMessage;
+
+            const client = await getSupabaseClient();
+            let session = null;
+
+            if (client) {
+                session = await getCurrentSession();
+
+                if (
+                    !session &&
+                    oauthState.code &&
+                    client.auth &&
+                    typeof client.auth.exchangeCodeForSession === 'function'
+                ) {
+                    try {
+                        const { data, error } = await client.auth.exchangeCodeForSession(oauthState.code);
+                        if (!error && data?.session) {
+                            session = data.session;
+                        } else if (error && !oauthErrorMessage) {
+                            oauthErrorMessage = 'Sesi login Google gagal diverifikasi. Silakan coba masuk kembali.';
+                        }
+                    } catch {
+                        if (!oauthErrorMessage) {
+                            oauthErrorMessage = 'Sesi login Google gagal diverifikasi. Silakan coba masuk kembali.';
+                        }
+                    }
+                }
+            }
+
+            if (oauthState.hasSensitiveParams) {
+                cleanOAuthParamsFromUrl();
+            }
+
+            const resolved = await resolveStorageAdapter({
+                search: window.location.search,
+                getClient: async () => client,
+                getSession: async () => session
             });
+
+            activeStorageAdapter = resolved.adapter || resolved;
+            state.storage.mode = resolved.mode || activeStorageAdapter.mode || 'demo';
+            state.storage.session = session || resolved.session || null;
+            state.storage.user = session?.user || resolved.user || null;
+            state.auth.ready = true;
+
+            syncAccountUI();
+
+            if (oauthErrorMessage) {
+                showToast(oauthErrorMessage, 'error', { duration: 5200 });
+            }
+
+            if (client) {
+                registerSessionListener();
+            }
+
+            return activeStorageAdapter;
+        })().finally(() => {
+            adapterInitPromise = null;
+        });
     }
 
     return adapterInitPromise;
@@ -2879,9 +3312,47 @@ function bindMainEvents() {
         } else if (!els.spinModal.hidden) {
             event.preventDefault();
             closeSpinModal();
+        } else if (state.auth.menuOpen) {
+            event.preventDefault();
+            closeAccountMenu({ restoreFocus: true });
         } else if (els.headerSearch.classList.contains('is-open')) {
             closeHeaderSearch();
             focusElement(els.searchToggle);
+        }
+    });
+
+    if (els.themeToggle) {
+        els.themeToggle.addEventListener('click', toggleTheme);
+    }
+
+    window.addEventListener('storage', (event) => {
+        if (event.key === THEME_STORAGE_KEY && (event.newValue === 'dark' || event.newValue === 'light')) {
+            applyTheme(event.newValue, { persist: false });
+        }
+    });
+
+    if (els.userMenuButton) {
+        els.userMenuButton.addEventListener('click', (event) => {
+            event.stopPropagation();
+            toggleAccountMenu();
+        });
+    }
+
+    if (els.logoutButton) {
+        els.logoutButton.addEventListener('click', handleLogoutClick);
+    }
+
+    if (els.userAvatarImg) {
+        els.userAvatarImg.addEventListener('error', () => {
+            els.userAvatarImg.classList.add('is-broken');
+            els.userAvatarImg.hidden = true;
+        });
+    }
+
+    document.addEventListener('click', (event) => {
+        if (!state.auth.menuOpen) return;
+        if (els.accountMenu && !els.accountMenu.contains(event.target)) {
+            closeAccountMenu();
         }
     });
 
@@ -2909,6 +3380,7 @@ function bindMainEvents() {
 
 // Init
 async function initApp() {
+    applyTheme(resolveInitialTheme(), { persist: false });
     bindMainEvents();
     bindEditorEvents();
     bindDetailEvents();
@@ -2921,7 +3393,13 @@ async function initApp() {
     renderSkeletons();
     syncLibraryUI();
 
-    await ensureStorageAdapter();
+    try {
+        await ensureStorageAdapter();
+    } finally {
+        if (!state.auth.ready) {
+            syncAccountUI();
+        }
+    }
     await refreshWatchlist({ forceReload: true });
 }
 
