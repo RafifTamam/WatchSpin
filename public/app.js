@@ -1,4 +1,25 @@
-'use strict';
+import {
+    getCurrentSession,
+    getSupabaseClient,
+    onAuthStateChange,
+    signOut
+} from './js/supabase-client.js';
+import { resolveStorageAdapter } from './js/storage-adapter.js';
+
+const THEME_STORAGE_KEY = 'watchspin_theme';
+const OAUTH_CLEANUP_PARAMS = [
+    'code',
+    'access_token',
+    'refresh_token',
+    'expires_in',
+    'expires_at',
+    'token_type',
+    'provider_token',
+    'provider_refresh_token',
+    'error',
+    'error_code',
+    'error_description'
+];
 
 const PRIORITY_META = {
     Tinggi: { label: 'HIGH', modifier: 'high', fullLabel: 'HIGH PRIORITY' },
@@ -13,7 +34,6 @@ const DEFAULT_SPIN_FILTERS = {
     platform: 'All',
     status: 'Belum Ditonton'
 };
-const STORAGE_KEY = 'watchspin_items_v1';
 const PRIORITY_WEIGHTS = { Tinggi: 5, Sedang: 3, Rendah: 1 };
 const SPIN_CARD_COUNT = 15;
 const SPIN_TARGET_INDEX = 10;
@@ -44,6 +64,22 @@ function svgIcon(name, className = '') {
 const state = {
     view: 'active',
     counts: { active: 0, completed: 0 },
+    allItems: [],
+    allItemsLoaded: false,
+    mutatingIds: new Set(),
+    storage: {
+        mode: 'demo',
+        user: null,
+        session: null
+    },
+    auth: {
+        ready: false,
+        menuOpen: false,
+        loggingOut: false,
+        redirecting: false,
+        unsubscribe: null
+    },
+    theme: 'light',
     items: [],
     library: [],
     loaded: false,
@@ -80,9 +116,11 @@ const state = {
     confirm: {
         open: false,
         busy: false,
+        busyLabel: 'Menghapus...',
         action: null,
         returnFocus: null
     },
+    demoResetting: false,
     spin: {
         open: false,
         busy: false,
@@ -105,7 +143,32 @@ const els = {
     globalSearch: document.getElementById('globalSearch'),
     searchToggle: document.getElementById('searchToggle'),
     searchClear: document.getElementById('searchClear'),
+    themeToggle: document.getElementById('themeToggle'),
     addButton: document.getElementById('addButton'),
+    headerAccount: document.getElementById('headerAccount'),
+    headerLoginLink: document.getElementById('headerLoginLink'),
+    accountMenu: document.getElementById('accountMenu'),
+    userMenuButton: document.getElementById('userMenuButton'),
+    userAvatarWrap: document.getElementById('userAvatarWrap'),
+    userAvatarImg: document.getElementById('userAvatarImg'),
+    userAvatarInitials: document.getElementById('userAvatarInitials'),
+    userDisplayName: document.getElementById('userDisplayName'),
+    userDropdown: document.getElementById('userDropdown'),
+    dropdownUserName: document.getElementById('dropdownUserName'),
+    dropdownUserEmail: document.getElementById('dropdownUserEmail'),
+    dropdownSyncBadge: document.getElementById('dropdownSyncBadge'),
+    dropdownSyncText: document.getElementById('dropdownSyncText'),
+    dropdownModeLink: document.getElementById('dropdownModeLink'),
+    dropdownModeLinkText: document.getElementById('dropdownModeLinkText'),
+    logoutButton: document.getElementById('logoutButton'),
+    logoutButtonText: document.getElementById('logoutButtonText'),
+    demoBanner: document.getElementById('demoBanner'),
+    demoBannerBadge: document.getElementById('demoBannerBadge'),
+    demoBannerBadgeText: document.getElementById('demoBannerBadgeText'),
+    demoBannerMessage: document.getElementById('demoBannerMessage'),
+    demoResetButton: document.getElementById('demoResetButton'),
+    demoCtaLink: document.getElementById('demoCtaLink'),
+    demoCtaText: document.getElementById('demoCtaText'),
     statTotal: document.getElementById('statTotal'),
     statUnwatched: document.getElementById('statUnwatched'),
     statDone: document.getElementById('statDone'),
@@ -165,6 +228,7 @@ const els = {
     detailContent: document.getElementById('detailContent'),
 
     confirmModal: document.getElementById('confirmModal'),
+    confirmIcon: document.getElementById('confirmIcon'),
     confirmTitle: document.getElementById('confirmTitle'),
     confirmMessage: document.getElementById('confirmMessage'),
     confirmCancel: document.getElementById('confirmCancel'),
@@ -409,193 +473,514 @@ async function requestJSON(path, options = {}) {
     return payload;
 }
 
-// Local data store
-const SEED_ITEMS = [
-    {
-        tmdb_id: 157336,
-        title: 'Interstellar',
-        category: 'Movie',
-        genre: 'Adventure, Drama, Sci-Fi',
-        platform: 'Netflix',
-        status: 'Belum Ditonton',
-        priority: 'Tinggi',
-        rating: null,
-        notes: 'Tonton ulang pas akhir pekan—layar gede dan headphone wajib.',
-        poster_url: 'https://image.tmdb.org/t/p/w500/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg',
-        source_type: 'TMDB'
-    },
-    {
-        tmdb_id: 70523,
-        title: 'Dark',
-        category: 'Series',
-        genre: 'Drama, Mystery, Sci-Fi',
-        platform: 'Netflix',
-        status: 'Belum Ditonton',
-        priority: 'Tinggi',
-        rating: null,
-        notes: 'Jangan sambil main HP, alurnya rumit tapi nagih banget.',
-        poster_url: 'https://image.tmdb.org/t/p/w500/apbrbWs8M9lyOpJYU5WXrpFbk1Z.jpg',
-        source_type: 'TMDB'
-    },
-    {
-        tmdb_id: 27205,
-        title: 'Inception',
-        category: 'Movie',
-        genre: 'Action, Adventure, Sci-Fi',
-        platform: 'Prime Video',
-        status: 'Belum Ditonton',
-        priority: 'Sedang',
-        rating: null,
-        notes: 'Enak ditonton bareng teman biar bisa debat soal ending-nya.',
-        poster_url: 'https://image.tmdb.org/t/p/w500/oYuLEt3zVCKq57qu2F8dT7NIa6f.jpg',
-        source_type: 'TMDB'
-    },
-    {
-        tmdb_id: 569094,
-        title: 'Spider-Man: Across the Spider-Verse',
-        category: 'Movie',
-        genre: 'Action, Adventure, Animation',
-        platform: 'Disney+',
-        status: 'Belum Ditonton',
-        priority: 'Rendah',
-        rating: null,
-        notes: 'Cocok buat malam santai kalau lagi pengen visual yang memanjakan mata.',
-        poster_url: 'https://image.tmdb.org/t/p/w500/8Vt6mWEReuy4Of61Lnj5Xj704m8.jpg',
-        source_type: 'TMDB'
-    },
-    {
-        tmdb_id: 66732,
-        title: 'Stranger Things',
-        category: 'Series',
-        genre: 'Drama, Fantasy, Horror',
-        platform: 'Netflix',
-        status: 'Sedang Ditonton',
-        priority: 'Sedang',
-        rating: 8,
-        notes: 'Lagi di awal season 2, target satu episode sebelum tidur.',
-        poster_url: 'https://image.tmdb.org/t/p/w500/49WJfeN0moxb9IPfGn8AIqMGskD.jpg',
-        source_type: 'TMDB'
-    },
-    {
-        tmdb_id: 120467,
-        title: 'The Grand Budapest Hotel',
-        category: 'Movie',
-        genre: 'Comedy, Drama',
-        platform: 'Disney+',
-        status: 'Selesai',
-        priority: 'Rendah',
-        rating: 9,
-        notes: 'Komedi dan warnanya pas banget. Kapan-kapan wajib tonton ulang.',
-        poster_url: 'https://image.tmdb.org/t/p/w500/eWdyYQreja6JGCzqHWXpWHDrrPo.jpg',
-        source_type: 'TMDB'
-    }
-];
+// Theme, Auth Session, OAuth Callback & Storage Adapter Bridge
+let activeStorageAdapter = null;
+let adapterInitPromise = null;
 
-function createSeedItems() {
-    const now = Date.now();
-    const day = 24 * 60 * 60 * 1000;
-
-    return SEED_ITEMS.map((item, index) => {
-        const createdAt = new Date(now - ((SEED_ITEMS.length - index) * day)).toISOString();
-        return {
-            ...item,
-            id: index + 1,
-            created_at: createdAt,
-            updated_at: item.status === 'Selesai'
-                ? new Date(now - (2 * 60 * 60 * 1000)).toISOString()
-                : createdAt
-        };
-    });
-}
-
-function readItems() {
-    let raw = null;
+function resolveInitialTheme() {
     try {
-        raw = window.localStorage.getItem(STORAGE_KEY);
+        const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
+        if (saved === 'dark' || saved === 'light') return saved;
     } catch {
-        throw new Error('Penyimpanan browser tidak dapat diakses.');
+        // Ignore storage read blocks
     }
 
-    if (raw === null) {
-        const seeds = createSeedItems();
-        writeItems(seeds);
-        return seeds;
+    const currentAttr = document.documentElement.getAttribute('data-theme');
+    if (currentAttr === 'dark' || currentAttr === 'light') return currentAttr;
+
+    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        return 'dark';
     }
 
+    return 'light';
+}
+
+function applyTheme(theme, { persist = false } = {}) {
+    const normalized = theme === 'dark' ? 'dark' : 'light';
+    const isDark = normalized === 'dark';
+    state.theme = normalized;
+
+    document.documentElement.setAttribute('data-theme', normalized);
+    document.documentElement.classList.toggle('dark', isDark);
+    document.documentElement.style.colorScheme = normalized;
+
+    if (els.themeToggle) {
+        els.themeToggle.setAttribute('aria-pressed', String(isDark));
+        els.themeToggle.setAttribute(
+            'aria-label',
+            isDark ? 'Aktifkan mode terang' : 'Aktifkan mode gelap'
+        );
+    }
+
+    if (persist) {
+        try {
+            window.localStorage.setItem(THEME_STORAGE_KEY, normalized);
+        } catch {
+            // Ignore storage write blocks
+        }
+    }
+}
+
+function toggleTheme() {
+    applyTheme(state.theme === 'dark' ? 'light' : 'dark', { persist: true });
+}
+
+function decodeOAuthParam(raw) {
+    if (!raw) return '';
     try {
-        const parsed = JSON.parse(raw);
-        if (!Array.isArray(parsed)) throw new Error('Format data tidak valid.');
-        return parsed;
+        return decodeURIComponent(String(raw).replace(/\+/g, ' ')).trim();
     } catch {
-        const seeds = createSeedItems();
-        writeItems(seeds);
-        return seeds;
+        return String(raw).replace(/\+/g, ' ').trim();
     }
 }
 
-function writeItems(items) {
-    try {
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-    } catch {
-        throw new Error('Data tidak dapat disimpan di browser. Periksa izin atau kapasitas penyimpanan.');
-    }
-    return items;
-}
+function inspectOAuthUrl() {
+    const searchParams = new URLSearchParams(window.location.search || '');
+    const rawHash = window.location.hash ? window.location.hash.replace(/^#/, '') : '';
+    const hashParams = new URLSearchParams(rawHash);
 
-function nextItemId(items) {
-    return items.reduce((highest, item) => Math.max(highest, Number(item.id) || 0), 0) + 1;
-}
+    const error = searchParams.get('error') || hashParams.get('error') || '';
+    const errorCode = searchParams.get('error_code') || hashParams.get('error_code') || '';
+    const errorDesc = decodeOAuthParam(
+        searchParams.get('error_description') || hashParams.get('error_description') || ''
+    );
+    const code = searchParams.get('code') || '';
 
-function createItem(payload) {
-    const items = readItems();
-    const timestamp = new Date().toISOString();
-    const item = {
-        id: nextItemId(items),
-        tmdb_id: payload.tmdb_id ?? null,
-        title: String(payload.title || '').trim(),
-        category: payload.category,
-        genre: String(payload.genre || '').trim(),
-        platform: String(payload.platform || '').trim(),
-        status: payload.status || 'Belum Ditonton',
-        priority: payload.priority || 'Sedang',
-        rating: payload.rating ?? null,
-        notes: payload.notes ?? null,
-        poster_url: payload.poster_url ?? null,
-        source_type: payload.source_type || 'Manual',
-        created_at: timestamp,
-        updated_at: timestamp
-    };
-
-    items.push(item);
-    writeItems(items);
-    return item;
-}
-
-function updateItem(itemId, updates) {
-    const items = readItems();
-    const index = items.findIndex((item) => item.id === Number(itemId));
-    if (index === -1) throw new Error('Item tidak ditemukan.');
-
-    const editableFields = ['title', 'category', 'genre', 'platform', 'status', 'priority', 'rating', 'notes', 'poster_url'];
-    const updated = { ...items[index] };
-
-    for (const field of editableFields) {
-        if (Object.prototype.hasOwnProperty.call(updates, field)) {
-            updated[field] = updates[field];
+    let errorMessage = '';
+    if (error || errorCode || errorDesc) {
+        const combined = `${error} ${errorCode} ${errorDesc}`.toLowerCase();
+        if (combined.includes('access_denied') || combined.includes('access denied')) {
+            errorMessage = 'Proses masuk dengan Google dibatalkan atau akses ditolak.';
+        } else if (combined.includes('expired') || combined.includes('flow_state')) {
+            errorMessage = 'Sesi autentikasi telah kedaluwarsa. Silakan coba masuk kembali.';
+        } else {
+            errorMessage = 'Autentikasi tidak dapat diselesaikan. Silakan coba masuk kembali.';
         }
     }
 
-    updated.updated_at = new Date().toISOString();
-    items[index] = updated;
-    writeItems(items);
+    const hasSensitiveParams = OAUTH_CLEANUP_PARAMS.some(
+        (key) => searchParams.has(key) || hashParams.has(key)
+    );
+
+    return {
+        code,
+        errorMessage,
+        hasSensitiveParams
+    };
+}
+
+function cleanOAuthParamsFromUrl() {
+    try {
+        const currentUrl = new URL(window.location.href);
+        let modified = false;
+
+        const hadOAuthQuery = OAUTH_CLEANUP_PARAMS.some((key) => currentUrl.searchParams.has(key));
+        for (const key of OAUTH_CLEANUP_PARAMS) {
+            if (currentUrl.searchParams.has(key)) {
+                currentUrl.searchParams.delete(key);
+                modified = true;
+            }
+        }
+        if (hadOAuthQuery && currentUrl.searchParams.has('state')) {
+            currentUrl.searchParams.delete('state');
+            modified = true;
+        }
+
+        if (currentUrl.hash) {
+            const hashParams = new URLSearchParams(currentUrl.hash.replace(/^#/, ''));
+            let hashModified = false;
+            for (const key of [...OAUTH_CLEANUP_PARAMS, 'state', 'type']) {
+                if (hashParams.has(key)) {
+                    hashParams.delete(key);
+                    hashModified = true;
+                }
+            }
+            if (hashModified) {
+                const remainingHash = hashParams.toString();
+                currentUrl.hash = remainingHash ? `#${remainingHash}` : '';
+                modified = true;
+            }
+        }
+
+        if (modified) {
+            const cleanTarget = `${currentUrl.pathname}${currentUrl.search}${currentUrl.hash}`;
+            window.history.replaceState(window.history.state, document.title, cleanTarget);
+        }
+    } catch {
+        // Ignore URL cleanup errors in restricted environments
+    }
+}
+
+function deriveUserProfile(user) {
+    if (!user || typeof user !== 'object') return null;
+
+    const email = String(user.email || '').trim();
+    const meta = user.user_metadata && typeof user.user_metadata === 'object'
+        ? user.user_metadata
+        : {};
+    const rawName = String(meta.full_name || meta.name || meta.preferred_username || '').trim();
+    const emailPrefix = email ? email.split('@')[0] : '';
+    const displayName = rawName || emailPrefix || 'Pengguna';
+    const fullName = rawName || emailPrefix || 'Pengguna WatchSpin';
+
+    const candidateAvatar = String(meta.avatar_url || meta.picture || '').trim();
+    const avatarUrl = /^https?:\/\//i.test(candidateAvatar) ? candidateAvatar : '';
+
+    const words = displayName
+        .replace(/[^a-zA-Z0-9\s]/g, ' ')
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean);
+
+    let initials = 'U';
+    if (words.length >= 2) {
+        initials = `${words[0][0]}${words[1][0]}`.toUpperCase();
+    } else if (words.length === 1 && words[0].length > 0) {
+        initials = words[0].slice(0, 1).toUpperCase();
+    } else if (emailPrefix) {
+        initials = emailPrefix.slice(0, 1).toUpperCase();
+    }
+
+    return {
+        email: email || 'Akun terhubung',
+        displayName,
+        fullName,
+        avatarUrl,
+        initials
+    };
+}
+
+function openAccountMenu() {
+    if (!els.accountMenu || els.accountMenu.hidden || !els.userDropdown || !els.userMenuButton) return;
+    if (els.headerSearch && els.headerSearch.classList.contains('is-open')) {
+        closeHeaderSearch();
+    }
+    state.auth.menuOpen = true;
+    els.userDropdown.hidden = false;
+    els.userMenuButton.setAttribute('aria-expanded', 'true');
+}
+
+function closeAccountMenu({ restoreFocus = false } = {}) {
+    if (!state.auth.menuOpen && (!els.userDropdown || els.userDropdown.hidden)) return;
+    state.auth.menuOpen = false;
+    if (els.userDropdown) els.userDropdown.hidden = true;
+    if (els.userMenuButton) {
+        els.userMenuButton.setAttribute('aria-expanded', 'false');
+        if (restoreFocus) focusElement(els.userMenuButton);
+    }
+}
+
+function toggleAccountMenu() {
+    if (state.auth.menuOpen) {
+        closeAccountMenu();
+    } else {
+        openAccountMenu();
+    }
+}
+
+function syncDemoBannerUI() {
+    if (!els.demoBanner) return;
+
+    // Pertahankan hidden sampai bootstrap adapter selesai agar tidak memicu FOUC di Mode Cloud
+    if (!state.auth.ready || state.storage.mode !== 'demo') {
+        els.demoBanner.hidden = true;
+        els.demoBanner.classList.remove('is-preview');
+        return;
+    }
+
+    const hasLoggedInUser = Boolean(state.storage.user && state.storage.user.id);
+    els.demoBanner.classList.toggle('is-preview', hasLoggedInUser);
+
+    if (hasLoggedInUser) {
+        if (els.demoBannerBadgeText) els.demoBannerBadgeText.textContent = 'PRATINJAU DEMO';
+        if (els.demoBannerMessage) {
+            els.demoBannerMessage.textContent =
+                'Anda sedang melihat Mode Demo lokal. Perubahan di sini tidak memengaruhi koleksi cloud akun Anda.';
+        }
+        if (els.demoCtaLink) els.demoCtaLink.setAttribute('href', '/app');
+        if (els.demoCtaText) els.demoCtaText.textContent = 'Kembali ke Akun Saya';
+    } else {
+        if (els.demoBannerBadgeText) els.demoBannerBadgeText.textContent = 'MODE DEMO';
+        if (els.demoBannerMessage) {
+            els.demoBannerMessage.textContent =
+                'Daftar contoh ini tersimpan sementara di browser perangkat ini dan belum tersinkron ke cloud.';
+        }
+        if (els.demoCtaLink) els.demoCtaLink.setAttribute('href', '/login?tab=register');
+        if (els.demoCtaText) els.demoCtaText.textContent = 'Simpan ke Akun';
+    }
+
+    if (els.demoResetButton) {
+        els.demoResetButton.disabled = Boolean(state.demoResetting);
+    }
+
+    els.demoBanner.hidden = false;
+}
+
+function syncAccountUI() {
+    syncDemoBannerUI();
+    if (!els.headerLoginLink || !els.accountMenu) return;
+
+    const profile = deriveUserProfile(state.storage.user);
+    if (!profile) {
+        closeAccountMenu();
+        els.accountMenu.hidden = true;
+        els.headerLoginLink.hidden = false;
+        return;
+    }
+
+    els.headerLoginLink.hidden = true;
+    els.accountMenu.hidden = false;
+
+    if (els.userDisplayName) els.userDisplayName.textContent = profile.displayName;
+    if (els.userAvatarInitials) els.userAvatarInitials.textContent = profile.initials;
+    if (els.userMenuButton) {
+        els.userMenuButton.setAttribute('aria-label', `Menu akun ${profile.displayName}`);
+    }
+
+    if (els.userAvatarImg) {
+        if (profile.avatarUrl) {
+            els.userAvatarImg.classList.remove('is-broken');
+            els.userAvatarImg.src = profile.avatarUrl;
+            els.userAvatarImg.alt = '';
+            els.userAvatarImg.hidden = false;
+        } else {
+            els.userAvatarImg.hidden = true;
+            els.userAvatarImg.removeAttribute('src');
+        }
+    }
+
+    if (els.dropdownUserName) els.dropdownUserName.textContent = profile.fullName;
+    if (els.dropdownUserEmail) {
+        els.dropdownUserEmail.textContent = profile.email;
+        els.dropdownUserEmail.title = profile.email;
+    }
+
+    const isDemoPreview = state.storage.mode !== 'cloud';
+    if (els.dropdownSyncBadge) {
+        els.dropdownSyncBadge.classList.toggle('is-demo-preview', isDemoPreview);
+    }
+    if (els.dropdownSyncText) {
+        els.dropdownSyncText.textContent = isDemoPreview
+            ? 'Sedang meninjau Mode Demo'
+            : 'Sinkron Cloud Aktif';
+    }
+
+    if (els.dropdownModeLink && els.dropdownModeLinkText) {
+        if (isDemoPreview) {
+            els.dropdownModeLink.setAttribute('href', '/app');
+            els.dropdownModeLinkText.textContent = 'Kembali ke Akun Saya';
+        } else {
+            els.dropdownModeLink.setAttribute('href', '/app?mode=demo');
+            els.dropdownModeLinkText.textContent = 'Buka Mode Demo';
+        }
+    }
+}
+
+function clearCloudMemoryState() {
+    activeStorageAdapter = null;
+    state.storage.user = null;
+    state.storage.session = null;
+    state.storage.mode = 'demo';
+    state.allItems = [];
+    state.allItemsLoaded = false;
+    state.items = [];
+    state.library = [];
+    state.spin.library = [];
+    state.counts = { active: 0, completed: 0 };
+}
+
+function redirectToLoggedOutLogin() {
+    if (state.auth.redirecting) return;
+    state.auth.redirecting = true;
+    window.location.replace('/login?logged_out=1');
+}
+
+async function handleLogoutClick() {
+    if (state.auth.loggingOut || state.auth.redirecting) return;
+
+    state.auth.loggingOut = true;
+    if (els.logoutButton) els.logoutButton.disabled = true;
+    if (els.logoutButtonText) els.logoutButtonText.textContent = 'Keluar...';
+
+    const { error } = await signOut();
+    if (error) {
+        state.auth.loggingOut = false;
+        if (els.logoutButton) els.logoutButton.disabled = false;
+        if (els.logoutButtonText) els.logoutButtonText.textContent = 'Keluar';
+        showToast('Gagal keluar dari akun. Periksa koneksi internet kamu lalu coba lagi.', 'error');
+        return;
+    }
+
+    closeAccountMenu();
+    clearCloudMemoryState();
+    redirectToLoggedOutLogin();
+}
+
+function registerSessionListener() {
+    if (state.auth.unsubscribe) return;
+
+    onAuthStateChange((event, nextSession) => {
+        if (state.auth.redirecting || state.auth.loggingOut) return;
+
+        if (event === 'INITIAL_SESSION' || event === 'TOKEN_REFRESHED') {
+            if (nextSession && nextSession.user) {
+                state.storage.session = nextSession;
+                state.storage.user = nextSession.user;
+                syncAccountUI();
+            }
+            return;
+        }
+
+        if (event === 'USER_UPDATED' && nextSession && nextSession.user) {
+            state.storage.session = nextSession;
+            state.storage.user = nextSession.user;
+            syncAccountUI();
+            return;
+        }
+
+        if (event === 'SIGNED_OUT') {
+            const wasCloud = state.storage.mode === 'cloud';
+            if (wasCloud) {
+                clearCloudMemoryState();
+                redirectToLoggedOutLogin();
+            } else {
+                state.storage.user = null;
+                state.storage.session = null;
+                syncAccountUI();
+            }
+        }
+    }).then((sub) => {
+        state.auth.unsubscribe = sub?.unsubscribe || null;
+    });
+}
+
+function normalizeItemId(value) {
+    const normalized = String(value ?? '').trim();
+    return normalized || null;
+}
+
+function isSameId(left, right) {
+    const a = normalizeItemId(left);
+    const b = normalizeItemId(right);
+    return Boolean(a && b && a === b);
+}
+
+async function ensureStorageAdapter() {
+    if (activeStorageAdapter) return activeStorageAdapter;
+
+    if (!adapterInitPromise) {
+        adapterInitPromise = (async () => {
+            const oauthState = inspectOAuthUrl();
+            let oauthErrorMessage = oauthState.errorMessage;
+
+            const client = await getSupabaseClient();
+            let session = null;
+
+            if (client) {
+                session = await getCurrentSession();
+
+                if (
+                    !session &&
+                    oauthState.code &&
+                    client.auth &&
+                    typeof client.auth.exchangeCodeForSession === 'function'
+                ) {
+                    try {
+                        const { data, error } = await client.auth.exchangeCodeForSession(oauthState.code);
+                        if (!error && data?.session) {
+                            session = data.session;
+                        } else if (error && !oauthErrorMessage) {
+                            oauthErrorMessage = 'Sesi login Google gagal diverifikasi. Silakan coba masuk kembali.';
+                        }
+                    } catch {
+                        if (!oauthErrorMessage) {
+                            oauthErrorMessage = 'Sesi login Google gagal diverifikasi. Silakan coba masuk kembali.';
+                        }
+                    }
+                }
+            }
+
+            if (oauthState.hasSensitiveParams) {
+                cleanOAuthParamsFromUrl();
+            }
+
+            const resolved = await resolveStorageAdapter({
+                search: window.location.search,
+                getClient: async () => client,
+                getSession: async () => session
+            });
+
+            activeStorageAdapter = resolved.adapter || resolved;
+            state.storage.mode = resolved.mode || activeStorageAdapter.mode || 'demo';
+            state.storage.session = session || resolved.session || null;
+            state.storage.user = session?.user || resolved.user || null;
+            state.auth.ready = true;
+
+            syncAccountUI();
+
+            if (oauthErrorMessage) {
+                showToast(oauthErrorMessage, 'error', { duration: 5200 });
+            }
+
+            if (client) {
+                registerSessionListener();
+            }
+
+            return activeStorageAdapter;
+        })().finally(() => {
+            adapterInitPromise = null;
+        });
+    }
+
+    return adapterInitPromise;
+}
+
+async function loadItemsFromStorage({ forceReload = false } = {}) {
+    if (state.allItemsLoaded && !forceReload) {
+        return state.allItems;
+    }
+
+    const adapter = await ensureStorageAdapter();
+    const items = await adapter.listItems();
+    state.allItems = Array.isArray(items) ? items : [];
+    state.allItemsLoaded = true;
+    return state.allItems;
+}
+
+async function createWatchlistItem(payload) {
+    const adapter = await ensureStorageAdapter();
+    const created = await adapter.createItem(payload);
+    state.allItems = [
+        created,
+        ...state.allItems.filter((item) => !isSameId(item.id, created.id))
+    ];
+    state.allItemsLoaded = true;
+    return created;
+}
+
+async function updateWatchlistItem(itemId, updates) {
+    const targetId = normalizeItemId(itemId);
+    if (!targetId) throw new Error('ID tontonan tidak valid.');
+
+    const adapter = await ensureStorageAdapter();
+    const updated = await adapter.updateItem(targetId, updates);
+    const exists = state.allItems.some((item) => isSameId(item.id, targetId));
+    state.allItems = exists
+        ? state.allItems.map((item) => (isSameId(item.id, targetId) ? updated : item))
+        : [updated, ...state.allItems];
+    state.allItemsLoaded = true;
     return updated;
 }
 
-function deleteItem(itemId) {
-    const items = readItems();
-    const remaining = items.filter((item) => item.id !== Number(itemId));
-    if (remaining.length === items.length) throw new Error('Item tidak ditemukan.');
-    writeItems(remaining);
+async function deleteWatchlistItem(itemId) {
+    const targetId = normalizeItemId(itemId);
+    if (!targetId) throw new Error('ID tontonan tidak valid.');
+
+    const adapter = await ensureStorageAdapter();
+    const result = await adapter.deleteItem(targetId);
+    state.allItems = state.allItems.filter((item) => !isSameId(item.id, targetId));
+    state.allItemsLoaded = true;
+    return result;
 }
 
 function normalizeText(value) {
@@ -636,7 +1021,7 @@ function sortWatchlistItems(items, sort, completedOnly) {
     };
     const defaultOrder = (a, b) => {
         const field = completedOnly ? 'updated_at' : 'created_at';
-        return timestamp(b[field]) - timestamp(a[field]) || b.id - a.id;
+        return timestamp(b[field]) - timestamp(a[field]) || String(b.id).localeCompare(String(a.id));
     };
 
     const sorted = [...items];
@@ -654,7 +1039,7 @@ function sortWatchlistItems(items, sort, completedOnly) {
             const bHasRating = Number.isInteger(b.rating);
             if (aHasRating !== bHasRating) return aHasRating ? -1 : 1;
             if (aHasRating && a.rating !== b.rating) return b.rating - a.rating;
-            return timestamp(b.updated_at) - timestamp(a.updated_at) || b.id - a.id;
+            return timestamp(b.updated_at) - timestamp(a.updated_at) || String(b.id).localeCompare(String(a.id));
         });
     } else {
         sorted.sort(defaultOrder);
@@ -674,12 +1059,12 @@ function getCounts(items) {
     }, { active: 0, completed: 0 });
 }
 
-function queryWatchlist(options = {}) {
+async function queryWatchlist(options = {}) {
     const view = options.view || state.view;
     const filters = options.filters || state.filters;
     const sort = options.sort || filters.sort || 'newest';
     const completedOnly = view === 'completed';
-    const allItems = readItems();
+    const allItems = await loadItemsFromStorage({ forceReload: Boolean(options.forceReload) });
     const viewItems = sortWatchlistItems(
         allItems.filter((item) => (completedOnly ? item.status === 'Selesai' : item.status !== 'Selesai')),
         sort,
@@ -693,11 +1078,11 @@ function queryWatchlist(options = {}) {
     };
 }
 
-function getSpinPool() {
+function getSpinPool(sourceItems = state.allItems) {
     const filters = state.spin.filters;
     const status = filters.status || 'Belum Ditonton';
 
-    return readItems()
+    return sourceItems
         .filter((item) => item.status !== 'Selesai')
         .filter((item) => {
             if (filters.category && filters.category !== 'All' && item.category !== filters.category) return false;
@@ -710,7 +1095,7 @@ function getSpinPool() {
         .sort((a, b) => {
             const aTime = Date.parse(a.created_at || '') || 0;
             const bTime = Date.parse(b.created_at || '') || 0;
-            return aTime - bTime || a.id - b.id;
+            return aTime - bTime || String(a.id).localeCompare(String(b.id));
         });
 }
 
@@ -736,7 +1121,7 @@ function buildRouletteCandidates(pool, winner) {
     while (cards.length < SPIN_CARD_COUNT) {
         const previous = cards[cards.length - 1];
         if (pool.length > 1 && previous) {
-            const alternatives = pool.filter((item) => item.id !== previous.id);
+            const alternatives = pool.filter((item) => !isSameId(item.id, previous.id));
             cards.push(alternatives[Math.floor(Math.random() * alternatives.length)]);
         } else {
             cards.push(pool[Math.floor(Math.random() * pool.length)]);
@@ -747,8 +1132,9 @@ function buildRouletteCandidates(pool, winner) {
     return { cards, targetIndex: SPIN_TARGET_INDEX };
 }
 
-function createSpinResult() {
-    const pool = getSpinPool();
+async function createSpinResult() {
+    const allItems = await loadItemsFromStorage();
+    const pool = getSpinPool(allItems);
     if (pool.length === 0) {
         throw new Error('Tidak ada tontonan yang sesuai filter spin');
     }
@@ -1002,8 +1388,10 @@ function watchCardMarkup(item, index) {
         ? escapeHTML(item.notes)
         : 'Belum ada catatan.';
 
+    const safeId = escapeHTML(item.id);
+
     return `
-        <article class="watch-card" style="--card-index:${index}" data-item-id="${item.id}">
+        <article class="watch-card" style="--card-index:${index}" data-item-id="${safeId}">
             <div class="poster-frame">
                 <div class="poster-fallback" style="--poster-hue:${hueFor(item.title)}" aria-hidden="true">
                     <span class="poster-fallback-category">${escapeHTML(item.category)}</span>
@@ -1017,7 +1405,7 @@ function watchCardMarkup(item, index) {
                             class="poster-action"
                             type="button"
                             data-action="quick-status"
-                            data-id="${item.id}"
+                            data-id="${safeId}"
                             aria-label="${escapeHTML(quick.label)}"
                             title="${escapeHTML(quick.label)}"
                         >${svgIcon(quick.icon)}</button>
@@ -1025,7 +1413,7 @@ function watchCardMarkup(item, index) {
                             class="poster-action poster-action--delete"
                             type="button"
                             data-action="delete"
-                            data-id="${item.id}"
+                            data-id="${safeId}"
                             aria-label="Hapus ${escapeHTML(item.title)}"
                             title="Hapus dari wishlist"
                         >${svgIcon('trash')}</button>
@@ -1050,10 +1438,10 @@ function watchCardMarkup(item, index) {
                 <p class="card-note${!item.notes || !String(item.notes).trim() ? ' is-empty' : ''}">${note}</p>
 
                 <div class="card-actions">
-                    <button class="card-detail-button" type="button" data-action="detail" data-id="${item.id}">
+                    <button class="card-detail-button" type="button" data-action="detail" data-id="${safeId}">
                         ${svgIcon('eye')} Detail
                     </button>
-                    <button class="card-edit-button" type="button" data-action="edit" data-id="${item.id}">
+                    <button class="card-edit-button" type="button" data-action="edit" data-id="${safeId}">
                         ${svgIcon('pencil')} Edit &amp; status
                     </button>
                 </div>
@@ -1070,8 +1458,10 @@ function completedCardMarkup(item, index) {
     const note = hasNotes ? escapeHTML(item.notes) : 'Belum ada ulasan. Tambahkan catatanmu setelah menonton.';
     const updatedAt = item.updated_at || item.created_at;
 
+    const safeId = escapeHTML(item.id);
+
     return `
-        <article class="watch-card watch-card--completed" style="--card-index:${index}" data-item-id="${item.id}">
+        <article class="watch-card watch-card--completed" style="--card-index:${index}" data-item-id="${safeId}">
             <div class="poster-frame">
                 <div class="poster-fallback" style="--poster-hue:${hueFor(item.title)}" aria-hidden="true">
                     <span class="poster-fallback-category">${escapeHTML(item.category)}</span>
@@ -1085,7 +1475,7 @@ function completedCardMarkup(item, index) {
                             class="poster-action poster-action--delete"
                             type="button"
                             data-action="delete"
-                            data-id="${item.id}"
+                            data-id="${safeId}"
                             aria-label="Hapus ${escapeHTML(item.title)}"
                             title="Hapus dari daftar"
                         >${svgIcon('trash')}</button>
@@ -1116,15 +1506,15 @@ function completedCardMarkup(item, index) {
                 </div>
 
                 <div class="completed-action-row">
-                    <button class="completed-action completed-action--rating" type="button" data-action="edit" data-id="${item.id}" title="Beri rating atau edit ulasan" aria-label="Beri rating atau edit ulasan ${escapeHTML(item.title)}">
+                    <button class="completed-action completed-action--rating" type="button" data-action="edit" data-id="${safeId}" title="Beri rating atau edit ulasan" aria-label="Beri rating atau edit ulasan ${escapeHTML(item.title)}">
                         ${svgIcon('pencil')} Beri Rating
                     </button>
-                    <button class="completed-action completed-action--restore" type="button" data-action="restore" data-id="${item.id}" title="Kembalikan ke Wishlist" aria-label="Tonton lagi, kembalikan ${escapeHTML(item.title)} ke Wishlist">
+                    <button class="completed-action completed-action--restore" type="button" data-action="restore" data-id="${safeId}" title="Kembalikan ke Wishlist" aria-label="Tonton lagi, kembalikan ${escapeHTML(item.title)} ke Wishlist">
                         ${svgIcon('rotate')} Tonton Lagi
                     </button>
                 </div>
 
-                <button class="completed-detail-button" type="button" data-action="detail" data-id="${item.id}">
+                <button class="completed-detail-button" type="button" data-action="detail" data-id="${safeId}">
                     ${svgIcon('eye')} Lihat detail
                 </button>
             </div>
@@ -1132,7 +1522,23 @@ function completedCardMarkup(item, index) {
     `;
 }
 
+function isDemoEmptyLibraryState() {
+    const totalSaved = state.counts.active + state.counts.completed;
+    return (
+        state.auth.ready &&
+        state.storage.mode === 'demo' &&
+        state.loaded &&
+        totalSaved === 0 &&
+        !hasActiveFilters()
+    );
+}
+
 function emptyStateMarkup() {
+    const showDemoRestoreAction = isDemoEmptyLibraryState();
+    const demoRestoreButton = showDemoRestoreAction
+        ? `<button class="button-ghost" type="button" data-grid-action="reset-demo"${state.demoResetting ? ' disabled' : ''}>${svgIcon('rotate')} Muat Ulang 6 Data Demo</button>`
+        : '';
+
     if (isCompletedView()) {
         if (hasActiveFilters()) {
             return `
@@ -1154,6 +1560,7 @@ function emptyStateMarkup() {
                 <h3>Belum ada yang selesai ditonton.</h3>
                 <p>Kalau sudah beres nonton satu judul, tandai selesai untuk kasih rating dan catatan di sini.</p>
                 <div class="state-panel-actions">
+                    ${demoRestoreButton}
                     <button class="button-primary" type="button" data-grid-action="view-active">Lihat Wishlist</button>
                 </div>
             </div>
@@ -1183,6 +1590,20 @@ function emptyStateMarkup() {
                 <div class="state-panel-actions">
                     <button class="button-ghost" type="button" data-grid-action="view-completed">Lihat Sudah Ditonton</button>
                     <button class="button-primary" type="button" data-grid-action="add">Tambah tontonan</button>
+                </div>
+            </div>
+        `;
+    }
+
+    if (showDemoRestoreAction) {
+        return `
+            <div class="state-panel">
+                <span class="state-panel-icon" aria-hidden="true">${svgIcon('film')}</span>
+                <h3>Belum ada judul di sini.</h3>
+                <p>Tambahkan film atau series yang ingin kamu tonton, atau pulihkan 6 judul contoh awal Mode Demo.</p>
+                <div class="state-panel-actions">
+                    ${demoRestoreButton}
+                    <button class="button-primary" type="button" data-grid-action="add">Tambah tontonan pertama</button>
                 </div>
             </div>
         `;
@@ -1230,7 +1651,7 @@ function renderWatchlistGrid() {
         .join('');
 }
 
-async function refreshWatchlist() {
+async function refreshWatchlist({ forceReload = false } = {}) {
     const requestId = ++state.requestId;
     state.loading = true;
     state.error = null;
@@ -1245,7 +1666,7 @@ async function refreshWatchlist() {
     syncLibraryUI();
 
     try {
-        const result = queryWatchlist();
+        const result = await queryWatchlist({ forceReload });
 
         if (requestId !== state.requestId) return;
 
@@ -1688,7 +2109,7 @@ function openEditor({ mode = 'create', itemId = null } = {}) {
     state.editor.returnFocus = document.activeElement;
     state.editor.open = true;
     state.editor.mode = mode;
-    state.editor.itemId = item ? item.id : null;
+    state.editor.itemId = item ? String(item.id) : null;
     state.editor.saving = false;
     state.editor.results = [];
     state.editor.selected = null;
@@ -1853,8 +2274,8 @@ async function handleEditorSubmit(event) {
 
     try {
         const savedItem = isEdit
-            ? updateItem(itemId, payload)
-            : createItem(payload);
+            ? await updateWatchlistItem(itemId, payload)
+            : await createWatchlistItem(payload);
 
         const becameCompleted = Boolean(
             isEdit &&
@@ -1886,8 +2307,10 @@ async function handleEditorSubmit(event) {
         }
     } catch (error) {
         setEditorSaving(false);
+        const errorMessage = error.message || 'Gagal menyimpan tontonan.';
         els.formError.hidden = false;
-        els.formError.textContent = error.message || 'Gagal menyimpan tontonan.';
+        els.formError.textContent = errorMessage;
+        showToast(errorMessage, 'error');
     }
 }
 
@@ -1980,20 +2403,35 @@ function bindEditorEvents() {
     });
 }
 
-// Delete confirmation
-function openConfirm({ title, message, confirmLabel = 'Ya, hapus', action }) {
-    if (!action) return;
+// Confirmation modal (delete & reset demo)
+function openConfirm({
+    title,
+    message,
+    confirmLabel = 'Ya, hapus',
+    busyLabel = 'Menghapus...',
+    variant = 'danger',
+    icon = 'trash',
+    action
+}) {
+    if (!action || state.confirm.busy) return;
 
+    const isAccent = variant === 'accent';
     state.confirm.returnFocus = document.activeElement;
     state.confirm.action = action;
     state.confirm.busy = false;
+    state.confirm.busyLabel = busyLabel;
+
+    if (els.confirmIcon) {
+        els.confirmIcon.classList.toggle('confirm-icon--accent', isAccent);
+        els.confirmIcon.innerHTML = svgIcon(icon);
+    }
 
     els.confirmTitle.textContent = title;
     els.confirmMessage.textContent = message;
     els.confirmAction.textContent = confirmLabel;
+    els.confirmAction.className = isAccent ? 'button-primary' : 'button-danger';
     els.confirmAction.disabled = false;
     els.confirmCancel.disabled = false;
-    els.confirmAction.classList.remove('is-loading');
     els.confirmModal.hidden = false;
     state.confirm.open = true;
     syncBodyLock();
@@ -2003,8 +2441,9 @@ function openConfirm({ title, message, confirmLabel = 'Ya, hapus', action }) {
     });
 }
 
-function closeConfirm({ restoreFocus = true } = {}) {
+function closeConfirm({ restoreFocus = true, force = false } = {}) {
     if (!state.confirm.open) return;
+    if (state.confirm.busy && !force) return;
 
     const returnFocus = state.confirm.returnFocus;
     els.confirmModal.hidden = true;
@@ -2020,6 +2459,8 @@ function closeConfirm({ restoreFocus = true } = {}) {
         focusElement(returnFocus);
     } else if (!els.spinModal.hidden && isElementVisible(els.closeSpinButton)) {
         focusElement(els.closeSpinButton);
+    } else if (isElementVisible(els.demoResetButton)) {
+        focusElement(els.demoResetButton);
     } else if (isElementVisible(els.openSpinButton)) {
         focusElement(els.openSpinButton);
     }
@@ -2033,11 +2474,11 @@ async function handleConfirmAction() {
     els.confirmCancel.disabled = true;
     els.confirmAction.classList.add('is-loading');
     const originalLabel = els.confirmAction.textContent;
-    els.confirmAction.textContent = 'Menghapus...';
+    els.confirmAction.textContent = state.confirm.busyLabel || 'Memproses...';
 
     try {
         await state.confirm.action();
-        closeConfirm();
+        closeConfirm({ force: true });
     } catch (error) {
         showToast(error.message || 'Tindakan gagal dilakukan.', 'error');
         state.confirm.busy = false;
@@ -2046,6 +2487,89 @@ async function handleConfirmAction() {
         els.confirmAction.classList.remove('is-loading');
         els.confirmAction.textContent = originalLabel;
     }
+}
+
+function setDemoResetButtonsDisabled(disabled) {
+    if (els.demoResetButton) {
+        els.demoResetButton.disabled = disabled;
+    }
+    if (els.watchlistGrid) {
+        els.watchlistGrid
+            .querySelectorAll('[data-grid-action="reset-demo"]')
+            .forEach((btn) => {
+                btn.disabled = disabled;
+            });
+    }
+}
+
+function requestResetDemoData(triggerButton = null) {
+    if (!state.auth.ready || state.storage.mode !== 'demo') return;
+    if (state.demoResetting || state.confirm.busy) return;
+
+    if (triggerButton && document.activeElement !== triggerButton) {
+        focusElement(triggerButton);
+    }
+
+    openConfirm({
+        title: 'Reset data demo?',
+        message: 'Perubahan lokal pada daftar demo akan dikembalikan ke 6 judul contoh awal. Akun cloud dan pengaturan tema kamu tidak akan terpengaruh.',
+        confirmLabel: 'Ya, reset demo',
+        busyLabel: 'Memulihkan...',
+        variant: 'accent',
+        icon: 'rotate',
+        action: async () => {
+            if (state.demoResetting) return;
+
+            const adapter = activeStorageAdapter || await ensureStorageAdapter();
+            if (!adapter || adapter.mode !== 'demo' || typeof adapter.resetDemoData !== 'function') {
+                throw new Error('Reset data demo hanya tersedia pada Mode Demo.');
+            }
+
+            state.demoResetting = true;
+            setDemoResetButtonsDisabled(true);
+
+            try {
+                const freshItems = await adapter.resetDemoData();
+                state.allItems = Array.isArray(freshItems) ? freshItems : [];
+                state.allItemsLoaded = true;
+                state.mutatingIds.clear();
+
+                if (state.spin.open) {
+                    closeSpinModal({ restoreFocus: false });
+                }
+                if (state.detail.open) {
+                    closeDetail({ restoreFocus: false });
+                }
+
+                if (state.searchTimer) {
+                    window.clearTimeout(state.searchTimer);
+                    state.searchTimer = null;
+                }
+
+                if (state.view !== 'active') {
+                    state.view = 'active';
+                }
+
+                if (hasActiveFilters()) {
+                    state.filters = createDefaultFilters();
+                    els.globalSearch.value = '';
+                    els.genreFilter.value = '';
+                    els.platformFilter.value = '';
+                    els.sortFilter.value = 'newest';
+                    if (els.headerSearch && els.headerSearch.classList.contains('is-open')) {
+                        closeHeaderSearch();
+                    }
+                    syncSearchUI();
+                }
+
+                await refreshWatchlist({ forceReload: false });
+                showToast('Data demo dikembalikan ke 6 judul contoh.', 'success');
+            } finally {
+                state.demoResetting = false;
+                setDemoResetButtonsDisabled(false);
+            }
+        }
+    });
 }
 
 function bindConfirmEvents() {
@@ -2063,21 +2587,27 @@ function requestDeleteItem(itemId, button = null) {
     const item = findItem(itemId);
     if (!item) return;
 
-    if (button) button.disabled = true;
+    const lockKey = String(item.id);
+    if (state.mutatingIds.has(lockKey)) return;
 
     openConfirm({
         title: 'Hapus dari wishlist?',
         message: `“${item.title}” akan dihapus permanen dari daftar tontonanmu.`,
         confirmLabel: 'Ya, hapus',
         action: async () => {
+            if (state.mutatingIds.has(lockKey)) return;
+            state.mutatingIds.add(lockKey);
+            if (button) button.disabled = true;
+
             try {
-                deleteItem(item.id);
-                if (state.spin.winner && state.spin.winner.id === item.id) {
+                await deleteWatchlistItem(item.id);
+                if (state.spin.winner && isSameId(state.spin.winner.id, item.id)) {
                     closeSpinModal({ restoreFocus: false });
                 }
                 showToast(`“${item.title}” dihapus dari wishlist.`, 'success');
                 await refreshWatchlist();
             } finally {
+                state.mutatingIds.delete(lockKey);
                 if (button) button.disabled = false;
             }
         }
@@ -2088,11 +2618,15 @@ async function cycleItemStatus(itemId, button = null) {
     const item = findItem(itemId);
     if (!item) return;
 
+    const lockKey = String(item.id);
+    if (state.mutatingIds.has(lockKey)) return;
+
     const quick = quickStatusMeta(item.status);
+    state.mutatingIds.add(lockKey);
     if (button) button.disabled = true;
 
     try {
-        updateItem(item.id, { status: quick.next });
+        await updateWatchlistItem(item.id, { status: quick.next });
         await refreshWatchlist();
 
         if (quick.next === 'Selesai') {
@@ -2103,6 +2637,8 @@ async function cycleItemStatus(itemId, button = null) {
     } catch (error) {
         showToast(error.message || 'Gagal mengubah status.', 'error');
         if (button) button.disabled = false;
+    } finally {
+        state.mutatingIds.delete(lockKey);
     }
 }
 
@@ -2111,21 +2647,31 @@ async function restoreItemToWishlist(itemId, button = null) {
     if (!item) return;
 
     if (item.status !== 'Selesai') return;
+
+    const lockKey = String(item.id);
+    if (state.mutatingIds.has(lockKey)) return;
+    state.mutatingIds.add(lockKey);
     if (button) button.disabled = true;
 
     try {
-        updateItem(item.id, { status: 'Belum Ditonton' });
+        await updateWatchlistItem(item.id, { status: 'Belum Ditonton' });
         await refreshWatchlist();
         showToast(`“${item.title}” kembali ke Wishlist.`, 'success');
     } catch (error) {
         showToast(error.message || 'Gagal mengembalikan tontonan ke Wishlist.', 'error');
         if (button) button.disabled = false;
+    } finally {
+        state.mutatingIds.delete(lockKey);
     }
 }
 
 function findItem(itemId) {
-    return state.library.find((item) => item.id === Number(itemId))
-        || state.items.find((item) => item.id === Number(itemId))
+    const targetId = normalizeItemId(itemId);
+    if (!targetId) return null;
+
+    return state.allItems.find((item) => isSameId(item.id, targetId))
+        || state.library.find((item) => isSameId(item.id, targetId))
+        || state.items.find((item) => isSameId(item.id, targetId))
         || null;
 }
 
@@ -2147,12 +2693,16 @@ async function updateStatusFromDetail(itemId, button = null) {
     const item = findItem(itemId);
     if (!item) return;
 
+    const lockKey = String(item.id);
+    if (state.mutatingIds.has(lockKey)) return;
+
     const wasCompleted = item.status === 'Selesai';
     const quick = quickStatusMeta(item.status);
+    state.mutatingIds.add(lockKey);
     if (button) button.disabled = true;
 
     try {
-        updateItem(item.id, { status: quick.next });
+        await updateWatchlistItem(item.id, { status: quick.next });
         closeDetail({ restoreFocus: false });
         await refreshWatchlist();
 
@@ -2166,6 +2716,8 @@ async function updateStatusFromDetail(itemId, button = null) {
     } catch (error) {
         showToast(error.message || 'Gagal mengubah status.', 'error');
         if (button) button.disabled = false;
+    } finally {
+        state.mutatingIds.delete(lockKey);
     }
 }
 
@@ -2234,10 +2786,10 @@ function openDetail(itemId) {
                 </div>
 
                 <div class="detail-actions">
-                    <button class="button-primary" type="button" data-detail-action="edit" data-id="${item.id}">
+                    <button class="button-primary" type="button" data-detail-action="edit" data-id="${escapeHTML(item.id)}">
                         ${svgIcon('pencil')} Edit &amp; ubah status
                     </button>
-                    <button class="button-ghost" type="button" data-detail-action="status" data-id="${item.id}">
+                    <button class="button-ghost" type="button" data-detail-action="status" data-id="${escapeHTML(item.id)}">
                         ${svgIcon(quick.icon)} ${statusActionLabel}
                     </button>
                     <button class="button-ghost" type="button" data-close-modal="detail">Tutup</button>
@@ -2265,7 +2817,8 @@ function bindDetailEvents() {
         const actionButton = event.target.closest('[data-detail-action]');
         if (!actionButton) return;
 
-        const itemId = Number(actionButton.dataset.id);
+        const itemId = normalizeItemId(actionButton.dataset.id);
+        if (!itemId) return;
         const action = actionButton.dataset.detailAction;
 
         if (action === 'edit') {
@@ -2332,7 +2885,7 @@ async function refreshSpinLibrary() {
     const requestId = ++state.spin.libraryRequestId;
 
     try {
-        const result = queryWatchlist({
+        const result = await queryWatchlist({
             view: 'active',
             filters: createDefaultFilters(),
             sort: 'priority'
@@ -2577,7 +3130,7 @@ async function triggerSpin() {
     setSpinButtonState({ loading: true, label: 'MENGACAK...' });
 
     try {
-        const payload = createSpinResult();
+        const payload = await createSpinResult();
 
         if (
             requestId !== state.spin.requestId ||
@@ -2635,7 +3188,7 @@ async function startWatchingFromSpin() {
     setSpinActionButtonsBusy(true);
 
     try {
-        updateItem(winner.id, { status: 'Sedang Ditonton' });
+        await updateWatchlistItem(winner.id, { status: 'Sedang Ditonton' });
 
         closeSpinModal({ restoreFocus: true });
         showToast(`Selamat menonton “${winner.title}”! Status diperbarui.`, 'success');
@@ -2656,7 +3209,7 @@ function deleteWinnerFromSpin() {
         message: `“${winner.title}” akan dihapus permanen. Kamu bisa memilih tontonan lain setelahnya.`,
         confirmLabel: 'Ya, hapus',
         action: async () => {
-            deleteItem(winner.id);
+            await deleteWatchlistItem(winner.id);
             closeSpinModal({ restoreFocus: false });
             showToast(`“${winner.title}” dihapus dari wishlist.`, 'success');
             await refreshWatchlist();
@@ -2844,6 +3397,12 @@ function bindMainEvents() {
 
     els.addButton.addEventListener('click', () => openEditor({ mode: 'create' }));
 
+    if (els.demoResetButton) {
+        els.demoResetButton.addEventListener('click', () => {
+            requestResetDemoData(els.demoResetButton);
+        });
+    }
+
     els.viewTabs.addEventListener('click', (event) => {
         const button = event.target.closest('[data-view]');
         if (!button) return;
@@ -2897,7 +3456,9 @@ function bindMainEvents() {
             } else if (gridAction.dataset.gridAction === 'view-completed') {
                 switchMainView('completed');
             } else if (gridAction.dataset.gridAction === 'retry') {
-                refreshWatchlist();
+                refreshWatchlist({ forceReload: true });
+            } else if (gridAction.dataset.gridAction === 'reset-demo') {
+                requestResetDemoData(gridAction);
             }
             return;
         }
@@ -2906,14 +3467,15 @@ function bindMainEvents() {
         if (!actionButton) return;
 
         const action = actionButton.dataset.action;
-        const itemId = Number(actionButton.dataset.id);
+        const itemId = normalizeItemId(actionButton.dataset.id);
+        if (!itemId) return;
 
         if (action === 'quick-status') {
             cycleItemStatus(itemId, actionButton);
         } else if (action === 'restore') {
             restoreItemToWishlist(itemId, actionButton);
         } else if (action === 'delete') {
-            requestDeleteItem(itemId);
+            requestDeleteItem(itemId, actionButton);
         } else if (action === 'detail') {
             openDetail(itemId);
         } else if (action === 'edit') {
@@ -2941,9 +3503,47 @@ function bindMainEvents() {
         } else if (!els.spinModal.hidden) {
             event.preventDefault();
             closeSpinModal();
+        } else if (state.auth.menuOpen) {
+            event.preventDefault();
+            closeAccountMenu({ restoreFocus: true });
         } else if (els.headerSearch.classList.contains('is-open')) {
             closeHeaderSearch();
             focusElement(els.searchToggle);
+        }
+    });
+
+    if (els.themeToggle) {
+        els.themeToggle.addEventListener('click', toggleTheme);
+    }
+
+    window.addEventListener('storage', (event) => {
+        if (event.key === THEME_STORAGE_KEY && (event.newValue === 'dark' || event.newValue === 'light')) {
+            applyTheme(event.newValue, { persist: false });
+        }
+    });
+
+    if (els.userMenuButton) {
+        els.userMenuButton.addEventListener('click', (event) => {
+            event.stopPropagation();
+            toggleAccountMenu();
+        });
+    }
+
+    if (els.logoutButton) {
+        els.logoutButton.addEventListener('click', handleLogoutClick);
+    }
+
+    if (els.userAvatarImg) {
+        els.userAvatarImg.addEventListener('error', () => {
+            els.userAvatarImg.classList.add('is-broken');
+            els.userAvatarImg.hidden = true;
+        });
+    }
+
+    document.addEventListener('click', (event) => {
+        if (!state.auth.menuOpen) return;
+        if (els.accountMenu && !els.accountMenu.contains(event.target)) {
+            closeAccountMenu();
         }
     });
 
@@ -2970,7 +3570,8 @@ function bindMainEvents() {
 }
 
 // Init
-function initApp() {
+async function initApp() {
+    applyTheme(resolveInitialTheme(), { persist: false });
     bindMainEvents();
     bindEditorEvents();
     bindDetailEvents();
@@ -2981,7 +3582,17 @@ function initApp() {
     els.winnerPanel.setAttribute('aria-live', 'polite');
 
     renderSkeletons();
-    refreshWatchlist();
+    syncLibraryUI();
+
+    try {
+        await ensureStorageAdapter();
+    } finally {
+        if (!state.auth.ready) {
+            state.auth.ready = true;
+            syncAccountUI();
+        }
+    }
+    await refreshWatchlist({ forceReload: true });
 }
 
 if (document.readyState === 'loading') {
