@@ -535,6 +535,9 @@ export class DemoStorageAdapter {
     }
 
     async resetDemoData() {
+        if (this.mode !== 'demo') {
+            throw new Error('Reset data demo hanya tersedia pada Mode Demo.');
+        }
         const seeds = createSeedItems();
         this._writeItems(seeds);
         return sortByCreatedDesc(seeds);
@@ -688,6 +691,10 @@ export class CloudStorageAdapter {
         }
 
         return { deleted_id: targetId };
+    }
+
+    async resetDemoData() {
+        throw new Error('Reset data demo hanya tersedia pada Mode Demo.');
     }
 }
 

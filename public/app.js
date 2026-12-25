@@ -116,9 +116,11 @@ const state = {
     confirm: {
         open: false,
         busy: false,
+        busyLabel: 'Menghapus...',
         action: null,
         returnFocus: null
     },
+    demoResetting: false,
     spin: {
         open: false,
         busy: false,
@@ -160,6 +162,13 @@ const els = {
     dropdownModeLinkText: document.getElementById('dropdownModeLinkText'),
     logoutButton: document.getElementById('logoutButton'),
     logoutButtonText: document.getElementById('logoutButtonText'),
+    demoBanner: document.getElementById('demoBanner'),
+    demoBannerBadge: document.getElementById('demoBannerBadge'),
+    demoBannerBadgeText: document.getElementById('demoBannerBadgeText'),
+    demoBannerMessage: document.getElementById('demoBannerMessage'),
+    demoResetButton: document.getElementById('demoResetButton'),
+    demoCtaLink: document.getElementById('demoCtaLink'),
+    demoCtaText: document.getElementById('demoCtaText'),
     statTotal: document.getElementById('statTotal'),
     statUnwatched: document.getElementById('statUnwatched'),
     statDone: document.getElementById('statDone'),
@@ -219,6 +228,7 @@ const els = {
     detailContent: document.getElementById('detailContent'),
 
     confirmModal: document.getElementById('confirmModal'),
+    confirmIcon: document.getElementById('confirmIcon'),
     confirmTitle: document.getElementById('confirmTitle'),
     confirmMessage: document.getElementById('confirmMessage'),
     confirmCancel: document.getElementById('confirmCancel'),
@@ -668,7 +678,46 @@ function toggleAccountMenu() {
     }
 }
 
+function syncDemoBannerUI() {
+    if (!els.demoBanner) return;
+
+    // Pertahankan hidden sampai bootstrap adapter selesai agar tidak memicu FOUC di Mode Cloud
+    if (!state.auth.ready || state.storage.mode !== 'demo') {
+        els.demoBanner.hidden = true;
+        els.demoBanner.classList.remove('is-preview');
+        return;
+    }
+
+    const hasLoggedInUser = Boolean(state.storage.user && state.storage.user.id);
+    els.demoBanner.classList.toggle('is-preview', hasLoggedInUser);
+
+    if (hasLoggedInUser) {
+        if (els.demoBannerBadgeText) els.demoBannerBadgeText.textContent = 'PRATINJAU DEMO';
+        if (els.demoBannerMessage) {
+            els.demoBannerMessage.textContent =
+                'Anda sedang melihat Mode Demo lokal. Perubahan di sini tidak memengaruhi koleksi cloud akun Anda.';
+        }
+        if (els.demoCtaLink) els.demoCtaLink.setAttribute('href', '/app');
+        if (els.demoCtaText) els.demoCtaText.textContent = 'Kembali ke Akun Saya';
+    } else {
+        if (els.demoBannerBadgeText) els.demoBannerBadgeText.textContent = 'MODE DEMO';
+        if (els.demoBannerMessage) {
+            els.demoBannerMessage.textContent =
+                'Daftar contoh ini tersimpan sementara di browser perangkat ini dan belum tersinkron ke cloud.';
+        }
+        if (els.demoCtaLink) els.demoCtaLink.setAttribute('href', '/login?tab=register');
+        if (els.demoCtaText) els.demoCtaText.textContent = 'Simpan ke Akun';
+    }
+
+    if (els.demoResetButton) {
+        els.demoResetButton.disabled = Boolean(state.demoResetting);
+    }
+
+    els.demoBanner.hidden = false;
+}
+
 function syncAccountUI() {
+    syncDemoBannerUI();
     if (!els.headerLoginLink || !els.accountMenu) return;
 
     const profile = deriveUserProfile(state.storage.user);
@@ -791,10 +840,12 @@ function registerSessionListener() {
 
         if (event === 'SIGNED_OUT') {
             const wasCloud = state.storage.mode === 'cloud';
-            clearCloudMemoryState();
             if (wasCloud) {
+                clearCloudMemoryState();
                 redirectToLoggedOutLogin();
             } else {
+                state.storage.user = null;
+                state.storage.session = null;
                 syncAccountUI();
             }
         }
@@ -1471,7 +1522,23 @@ function completedCardMarkup(item, index) {
     `;
 }
 
+function isDemoEmptyLibraryState() {
+    const totalSaved = state.counts.active + state.counts.completed;
+    return (
+        state.auth.ready &&
+        state.storage.mode === 'demo' &&
+        state.loaded &&
+        totalSaved === 0 &&
+        !hasActiveFilters()
+    );
+}
+
 function emptyStateMarkup() {
+    const showDemoRestoreAction = isDemoEmptyLibraryState();
+    const demoRestoreButton = showDemoRestoreAction
+        ? `<button class="button-ghost" type="button" data-grid-action="reset-demo"${state.demoResetting ? ' disabled' : ''}>${svgIcon('rotate')} Muat Ulang 6 Data Demo</button>`
+        : '';
+
     if (isCompletedView()) {
         if (hasActiveFilters()) {
             return `
@@ -1493,6 +1560,7 @@ function emptyStateMarkup() {
                 <h3>Belum ada yang selesai ditonton.</h3>
                 <p>Kalau sudah beres nonton satu judul, tandai selesai untuk kasih rating dan catatan di sini.</p>
                 <div class="state-panel-actions">
+                    ${demoRestoreButton}
                     <button class="button-primary" type="button" data-grid-action="view-active">Lihat Wishlist</button>
                 </div>
             </div>
@@ -1522,6 +1590,20 @@ function emptyStateMarkup() {
                 <div class="state-panel-actions">
                     <button class="button-ghost" type="button" data-grid-action="view-completed">Lihat Sudah Ditonton</button>
                     <button class="button-primary" type="button" data-grid-action="add">Tambah tontonan</button>
+                </div>
+            </div>
+        `;
+    }
+
+    if (showDemoRestoreAction) {
+        return `
+            <div class="state-panel">
+                <span class="state-panel-icon" aria-hidden="true">${svgIcon('film')}</span>
+                <h3>Belum ada judul di sini.</h3>
+                <p>Tambahkan film atau series yang ingin kamu tonton, atau pulihkan 6 judul contoh awal Mode Demo.</p>
+                <div class="state-panel-actions">
+                    ${demoRestoreButton}
+                    <button class="button-primary" type="button" data-grid-action="add">Tambah tontonan pertama</button>
                 </div>
             </div>
         `;
@@ -2321,20 +2403,35 @@ function bindEditorEvents() {
     });
 }
 
-// Delete confirmation
-function openConfirm({ title, message, confirmLabel = 'Ya, hapus', action }) {
-    if (!action) return;
+// Confirmation modal (delete & reset demo)
+function openConfirm({
+    title,
+    message,
+    confirmLabel = 'Ya, hapus',
+    busyLabel = 'Menghapus...',
+    variant = 'danger',
+    icon = 'trash',
+    action
+}) {
+    if (!action || state.confirm.busy) return;
 
+    const isAccent = variant === 'accent';
     state.confirm.returnFocus = document.activeElement;
     state.confirm.action = action;
     state.confirm.busy = false;
+    state.confirm.busyLabel = busyLabel;
+
+    if (els.confirmIcon) {
+        els.confirmIcon.classList.toggle('confirm-icon--accent', isAccent);
+        els.confirmIcon.innerHTML = svgIcon(icon);
+    }
 
     els.confirmTitle.textContent = title;
     els.confirmMessage.textContent = message;
     els.confirmAction.textContent = confirmLabel;
+    els.confirmAction.className = isAccent ? 'button-primary' : 'button-danger';
     els.confirmAction.disabled = false;
     els.confirmCancel.disabled = false;
-    els.confirmAction.classList.remove('is-loading');
     els.confirmModal.hidden = false;
     state.confirm.open = true;
     syncBodyLock();
@@ -2344,8 +2441,9 @@ function openConfirm({ title, message, confirmLabel = 'Ya, hapus', action }) {
     });
 }
 
-function closeConfirm({ restoreFocus = true } = {}) {
+function closeConfirm({ restoreFocus = true, force = false } = {}) {
     if (!state.confirm.open) return;
+    if (state.confirm.busy && !force) return;
 
     const returnFocus = state.confirm.returnFocus;
     els.confirmModal.hidden = true;
@@ -2361,6 +2459,8 @@ function closeConfirm({ restoreFocus = true } = {}) {
         focusElement(returnFocus);
     } else if (!els.spinModal.hidden && isElementVisible(els.closeSpinButton)) {
         focusElement(els.closeSpinButton);
+    } else if (isElementVisible(els.demoResetButton)) {
+        focusElement(els.demoResetButton);
     } else if (isElementVisible(els.openSpinButton)) {
         focusElement(els.openSpinButton);
     }
@@ -2374,11 +2474,11 @@ async function handleConfirmAction() {
     els.confirmCancel.disabled = true;
     els.confirmAction.classList.add('is-loading');
     const originalLabel = els.confirmAction.textContent;
-    els.confirmAction.textContent = 'Menghapus...';
+    els.confirmAction.textContent = state.confirm.busyLabel || 'Memproses...';
 
     try {
         await state.confirm.action();
-        closeConfirm();
+        closeConfirm({ force: true });
     } catch (error) {
         showToast(error.message || 'Tindakan gagal dilakukan.', 'error');
         state.confirm.busy = false;
@@ -2387,6 +2487,89 @@ async function handleConfirmAction() {
         els.confirmAction.classList.remove('is-loading');
         els.confirmAction.textContent = originalLabel;
     }
+}
+
+function setDemoResetButtonsDisabled(disabled) {
+    if (els.demoResetButton) {
+        els.demoResetButton.disabled = disabled;
+    }
+    if (els.watchlistGrid) {
+        els.watchlistGrid
+            .querySelectorAll('[data-grid-action="reset-demo"]')
+            .forEach((btn) => {
+                btn.disabled = disabled;
+            });
+    }
+}
+
+function requestResetDemoData(triggerButton = null) {
+    if (!state.auth.ready || state.storage.mode !== 'demo') return;
+    if (state.demoResetting || state.confirm.busy) return;
+
+    if (triggerButton && document.activeElement !== triggerButton) {
+        focusElement(triggerButton);
+    }
+
+    openConfirm({
+        title: 'Reset data demo?',
+        message: 'Perubahan lokal pada daftar demo akan dikembalikan ke 6 judul contoh awal. Akun cloud dan pengaturan tema kamu tidak akan terpengaruh.',
+        confirmLabel: 'Ya, reset demo',
+        busyLabel: 'Memulihkan...',
+        variant: 'accent',
+        icon: 'rotate',
+        action: async () => {
+            if (state.demoResetting) return;
+
+            const adapter = activeStorageAdapter || await ensureStorageAdapter();
+            if (!adapter || adapter.mode !== 'demo' || typeof adapter.resetDemoData !== 'function') {
+                throw new Error('Reset data demo hanya tersedia pada Mode Demo.');
+            }
+
+            state.demoResetting = true;
+            setDemoResetButtonsDisabled(true);
+
+            try {
+                const freshItems = await adapter.resetDemoData();
+                state.allItems = Array.isArray(freshItems) ? freshItems : [];
+                state.allItemsLoaded = true;
+                state.mutatingIds.clear();
+
+                if (state.spin.open) {
+                    closeSpinModal({ restoreFocus: false });
+                }
+                if (state.detail.open) {
+                    closeDetail({ restoreFocus: false });
+                }
+
+                if (state.searchTimer) {
+                    window.clearTimeout(state.searchTimer);
+                    state.searchTimer = null;
+                }
+
+                if (state.view !== 'active') {
+                    state.view = 'active';
+                }
+
+                if (hasActiveFilters()) {
+                    state.filters = createDefaultFilters();
+                    els.globalSearch.value = '';
+                    els.genreFilter.value = '';
+                    els.platformFilter.value = '';
+                    els.sortFilter.value = 'newest';
+                    if (els.headerSearch && els.headerSearch.classList.contains('is-open')) {
+                        closeHeaderSearch();
+                    }
+                    syncSearchUI();
+                }
+
+                await refreshWatchlist({ forceReload: false });
+                showToast('Data demo dikembalikan ke 6 judul contoh.', 'success');
+            } finally {
+                state.demoResetting = false;
+                setDemoResetButtonsDisabled(false);
+            }
+        }
+    });
 }
 
 function bindConfirmEvents() {
@@ -3214,6 +3397,12 @@ function bindMainEvents() {
 
     els.addButton.addEventListener('click', () => openEditor({ mode: 'create' }));
 
+    if (els.demoResetButton) {
+        els.demoResetButton.addEventListener('click', () => {
+            requestResetDemoData(els.demoResetButton);
+        });
+    }
+
     els.viewTabs.addEventListener('click', (event) => {
         const button = event.target.closest('[data-view]');
         if (!button) return;
@@ -3268,6 +3457,8 @@ function bindMainEvents() {
                 switchMainView('completed');
             } else if (gridAction.dataset.gridAction === 'retry') {
                 refreshWatchlist({ forceReload: true });
+            } else if (gridAction.dataset.gridAction === 'reset-demo') {
+                requestResetDemoData(gridAction);
             }
             return;
         }
@@ -3397,6 +3588,7 @@ async function initApp() {
         await ensureStorageAdapter();
     } finally {
         if (!state.auth.ready) {
+            state.auth.ready = true;
             syncAccountUI();
         }
     }
