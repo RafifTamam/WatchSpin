@@ -1,40 +1,462 @@
 <!DOCTYPE html>
-<!-- Placeholder sementara: mengarahkan pengunjung dari "/" ke "/app" sebelum Landing Page Fase 4 dibangun. -->
-<html lang="id">
+<html lang="id" data-theme="light">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="refresh" content="0; url=/app">
+    <meta name="description" content="WatchSpin membantu kamu menyimpan wishlist film &amp; series dari TMDB atau input manual, memisahkan tontonan selesai, dan memilih tontonan malam ini lewat Weighted Card Roulette.">
     <meta name="theme-color" content="#F25C2A">
-    <title>WatchSpin — Mengalihkan ke Aplikasi...</title>
+    <title>WatchSpin — Wishlist Film &amp; Series dengan Weighted Card Roulette</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23F25C2A'/%3E%3Ccircle cx='32' cy='32' r='17' fill='none' stroke='white' stroke-width='5' stroke-dasharray='18 10'/%3E%3Ccircle cx='32' cy='32' r='5' fill='white'/%3E%3C/svg%3E">
     <script>
-        window.location.replace("/app");
+        (function () {
+            try {
+                var saved = localStorage.getItem('watchspin_theme');
+                var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+                var theme = saved === 'dark' || saved === 'light' ? saved : (prefersDark ? 'dark' : 'light');
+                document.documentElement.setAttribute('data-theme', theme);
+                document.documentElement.classList.toggle('dark', theme === 'dark');
+                document.documentElement.style.colorScheme = theme;
+            } catch (e) {
+                document.documentElement.setAttribute('data-theme', 'light');
+            }
+        })();
     </script>
-    <style>
-        body {
-            margin: 0;
-            min-height: 100vh;
-            display: grid;
-            place-items: center;
-            padding: 24px;
-            background: #f6f7f9;
-            color: #111111;
-            font-family: "Plus Jakarta Sans", "Inter", "Segoe UI", sans-serif;
-            font-size: 14px;
-            text-align: center;
-        }
-        a {
-            color: #f25c2a;
-            font-weight: 700;
-            text-decoration: none;
-        }
-        a:hover {
-            text-decoration: underline;
-        }
-    </style>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/landing.css">
 </head>
-<body>
-    <p>Mengalihkan ke WatchSpin... <a href="/app">Klik di sini jika halaman tidak berpindah otomatis.</a></p>
+<body class="lp-body">
+    <a class="skip-link" href="#mainContent">Lewati ke konten utama</a>
+
+    <div class="lp-shell">
+        <div class="lp-ambient" aria-hidden="true">
+            <span class="lp-ambient-glow lp-ambient-glow--one"></span>
+            <span class="lp-ambient-glow lp-ambient-glow--two"></span>
+        </div>
+
+        <!-- 1. Sticky Header / Navbar -->
+        <header class="lp-header" id="siteHeader">
+            <div class="container lp-header-inner">
+                <a class="brand" href="/" aria-label="WatchSpin — beranda">
+                    <span class="brand-mark" aria-hidden="true">
+                        <svg viewBox="0 0 32 32" fill="none">
+                            <circle cx="16" cy="16" r="9.5" stroke="currentColor" stroke-width="2.4" stroke-dasharray="4.8 4.8"/>
+                            <circle cx="16" cy="16" r="2.6" fill="currentColor"/>
+                            <path d="M16 3.5v3M16 25.5v3M3.5 16h3M25.5 16h3" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+                        </svg>
+                    </span>
+                    <span class="brand-text">WatchSpin<span class="brand-dot">.</span></span>
+                </a>
+
+                <nav class="lp-nav" aria-label="Navigasi bagian halaman">
+                    <a class="lp-nav-link" href="#fitur">Fitur</a>
+                    <a class="lp-nav-link" href="#cara-kerja">Cara Kerja</a>
+                    <a class="lp-nav-link" href="#mode">Demo vs Cloud</a>
+                </nav>
+
+                <div class="lp-header-actions">
+                    <button class="theme-toggle" id="themeToggle" type="button" aria-label="Aktifkan mode gelap" aria-pressed="false" title="Ganti tema Terang / Gelap">
+                        <span class="theme-toggle-icon theme-toggle-icon--sun" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="4.2"/>
+                                <path d="M12 2.5v2.2M12 19.3v2.2M4.93 4.93l1.56 1.56M17.51 17.51l1.56 1.56M2.5 12h2.2M19.3 12h2.2M4.93 19.07l1.56-1.56M17.51 6.49l1.56-1.56"/>
+                            </svg>
+                        </span>
+                        <span class="theme-toggle-icon theme-toggle-icon--moon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.8 6.8 0 0 0 9.8 9.8Z"/>
+                            </svg>
+                        </span>
+                        <span class="theme-toggle-label" id="themeToggleLabel">Mode Gelap</span>
+                    </button>
+
+                    <!-- Default CTA (Belum Login) -->
+                    <div class="lp-cta-group" id="navGuestActions">
+                        <a class="lp-btn lp-btn--ghost lp-btn--nav" id="navLoginLink" href="/login">Masuk</a>
+                        <a class="lp-btn lp-btn--primary lp-btn--nav" id="navRegisterLink" href="/login?tab=register">Daftar Gratis</a>
+                    </div>
+
+                    <!-- Active Session CTA (Sudah Login) -->
+                    <div class="lp-cta-group lp-cta-group--auth" id="navAuthActions" hidden>
+                        <a class="lp-user-chip" id="navUserChip" href="/app" title="Akun aktif WatchSpin">
+                            <span class="lp-user-avatar" id="navUserAvatar">
+                                <span class="lp-user-initials" id="navUserInitials" aria-hidden="true">U</span>
+                                <img class="lp-user-avatar-img" id="navUserAvatarImg" alt="" referrerpolicy="no-referrer" hidden>
+                            </span>
+                            <span class="lp-user-name" id="navUserName">Pengguna</span>
+                        </a>
+                        <a class="lp-btn lp-btn--primary lp-btn--nav" id="navOpenAppLink" href="/app">Buka Aplikasi</a>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <main id="mainContent">
+            <!-- 2. Hero Section + Mini Interactive Weighted Card Roulette -->
+            <section class="lp-hero-section container" aria-labelledby="heroHeading">
+                <div class="lp-hero-grid">
+                    <!-- Kolom Kiri: Copywriting & CTA Utama -->
+                    <div class="lp-hero-copy">
+                        <div class="lp-pill-badge">
+                            <span class="lp-pill-dot" aria-hidden="true"></span>
+                            <span>Wishlist Film &amp; Series &bull; Weighted Roulette</span>
+                        </div>
+
+                        <h1 class="lp-hero-title" id="heroHeading">
+                            Akhiri bingung pilih tontonan. <span class="lp-hero-accent">Putar</span> dan langsung tonton.
+                        </h1>
+
+                        <p class="lp-hero-lead">
+                            Simpan daftar film &amp; series incaranmu lewat pencarian TMDB atau input manual, pisahkan judul yang sudah selesai ditonton, lalu putar roulette berbobot prioritas—sinkron otomatis di cloud atau langsung coba tanpa akun.
+                        </p>
+
+                        <div class="lp-session-banner" id="heroUserBanner" hidden>
+                            <span class="lp-session-dot" aria-hidden="true"></span>
+                            <span id="heroUserBannerText">Sesi aktif terdeteksi</span>
+                        </div>
+
+                        <div class="lp-hero-actions">
+                            <a class="lp-btn lp-btn--primary lp-btn--lg" id="heroPrimaryCta" href="/login?tab=register">
+                                <span id="heroPrimaryCtaText">Masuk / Daftar Gratis</span>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M5 12h14"/>
+                                    <path d="m13 6 6 6-6 6"/>
+                                </svg>
+                            </a>
+                            <a class="lp-btn lp-btn--secondary lp-btn--lg" id="heroDemoCta" href="/app?mode=demo">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M16 3h5v5M21 3l-6.5 6.5a4 4 0 0 1-5.7 0l-.6-.6a4 4 0 0 0-5.7 0L3 8.4"/>
+                                    <path d="M3 21l4.5-4.5a4 4 0 0 1 5.7 0l.6.6a4 4 0 0 0 5.7 0L21 15.6"/>
+                                </svg>
+                                <span>Coba Akun Demo</span>
+                            </a>
+                        </div>
+
+                        <p class="lp-hero-note">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <circle cx="12" cy="12" r="9"/>
+                                <path d="m8.5 12.2 2.4 2.4 4.8-5"/>
+                            </svg>
+                            <span>Mode Demo menyediakan <strong>6 judul contoh siap coba</strong> langsung di browser ini tanpa perlu membuat akun.</span>
+                        </p>
+                    </div>
+
+                    <!-- Kolom Kanan: Mini Interactive Card Roulette (#0B0B0D Dark Theater Stage) -->
+                    <div class="lp-theater-card" aria-label="Preview interaktif Weighted Card Roulette">
+                        <div class="lp-theater-topbar">
+                            <div class="lp-theater-status">
+                                <span class="lp-theater-pulse" aria-hidden="true"></span>
+                                <span>THEATER STAGE PREVIEW</span>
+                            </div>
+                            <div class="lp-weight-legend" aria-label="Keterangan bobot prioritas">
+                                <span class="lp-weight-chip lp-weight-chip--high">Tinggi &times;5</span>
+                                <span class="lp-weight-chip lp-weight-chip--med">Sedang &times;3</span>
+                                <span class="lp-weight-chip lp-weight-chip--low">Rendah &times;1</span>
+                            </div>
+                        </div>
+
+                        <div class="lp-roulette-stage" id="previewRouletteStage" aria-busy="false">
+                            <span class="lp-pointer lp-pointer--top" aria-hidden="true"></span>
+                            <span class="lp-center-line" aria-hidden="true"></span>
+                            <span class="lp-pointer lp-pointer--bottom" aria-hidden="true"></span>
+
+                            <div class="lp-roulette-track" id="previewRouletteTrack">
+                                <!-- Diisi secara instan oleh /js/landing.js dengan kartu CSS poster bebas gambar eksternal -->
+                            </div>
+                        </div>
+
+                        <div class="lp-theater-controls">
+                            <button class="lp-spin-trigger" id="previewSpinBtn" type="button">
+                                <svg class="lp-spin-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M16 3h5v5M21 3l-6.5 6.5a4 4 0 0 1-5.7 0l-.6-.6a4 4 0 0 0-5.7 0L3 8.4"/>
+                                    <path d="M3 21l4.5-4.5a4 4 0 0 1 5.7 0l.6.6a4 4 0 0 0 5.7 0L21 15.6"/>
+                                </svg>
+                                <span id="previewSpinBtnLabel">Putar Preview</span>
+                            </button>
+
+                            <div class="lp-winner-strip" id="previewWinnerStrip" aria-live="polite">
+                                <div class="lp-winner-placeholder" id="previewWinnerIdle">
+                                    <span class="lp-winner-kicker">SIAP DIUJI COBA</span>
+                                    <p class="lp-winner-hint">Klik <strong>Putar Preview</strong> untuk menguji algoritma weighted random (Tinggi &times;5, Sedang &times;3, Rendah &times;1).</p>
+                                </div>
+
+                                <div class="lp-winner-result" id="previewWinnerResult" hidden>
+                                    <div class="lp-winner-header">
+                                        <span class="lp-winner-kicker">PILIHAN TERPILIH</span>
+                                        <span class="lp-winner-weight" id="previewWinnerWeight">Tinggi &times;5</span>
+                                    </div>
+                                    <div class="lp-winner-main">
+                                        <strong class="lp-winner-title" id="previewWinnerTitle">Interstellar</strong>
+                                        <span class="lp-winner-meta" id="previewWinnerMeta">Movie &bull; Netflix</span>
+                                    </div>
+                                    <a class="lp-winner-demo-link" href="/app?mode=demo">
+                                        <span>Coba fitur Spin penuh di Mode Demo</span>
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <path d="M5 12h14"/>
+                                            <path d="m13 6 6 6-6 6"/>
+                                        </svg>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 3. Seksi Fitur Unggulan (#fitur — 4 Kartu Grid Rapi) -->
+            <section class="lp-section container" id="fitur" aria-labelledby="fiturHeading">
+                <div class="lp-section-head">
+                    <p class="lp-eyebrow"><span class="lp-eyebrow-dot" aria-hidden="true"></span> FITUR UNGGULAN</p>
+                    <h2 class="lp-section-title" id="fiturHeading">Dirancang agar waktu santaimu tidak habis untuk scrolling.</h2>
+                    <p class="lp-section-subtitle">Semua kebutuhan pencinta film dan series dalam satu antarmuka bersih, cepat, dan bebas iklan.</p>
+                </div>
+
+                <div class="lp-features-grid">
+                    <article class="lp-feature-card">
+                        <div class="lp-feature-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M16 3h5v5M21 3l-6.5 6.5a4 4 0 0 1-5.7 0l-.6-.6a4 4 0 0 0-5.7 0L3 8.4"/>
+                                <path d="M3 21l4.5-4.5a4 4 0 0 1 5.7 0l.6.6a4 4 0 0 0 5.7 0L21 15.6"/>
+                            </svg>
+                        </div>
+                        <span class="lp-feature-tag">Prioritas &times;5 / &times;3 / &times;1</span>
+                        <h3 class="lp-feature-title">Weighted Card Roulette</h3>
+                        <p class="lp-feature-desc">
+                            Judul berprioritas <strong>Tinggi (&times;5)</strong> mendapat peluang terpilih lebih besar dibanding <strong>Sedang (&times;3)</strong> dan <strong>Rendah (&times;1)</strong>, sementara item berstatus Selesai otomatis dikecualikan.
+                        </p>
+                    </article>
+
+                    <article class="lp-feature-card">
+                        <div class="lp-feature-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="11" cy="11" r="7"/>
+                                <path d="m20 20-3.5-3.5"/>
+                                <path d="M11 8v6M8 11h6"/>
+                            </svg>
+                        </div>
+                        <span class="lp-feature-tag">Katalog Otomatis &amp; Fleksibel</span>
+                        <h3 class="lp-feature-title">Pencarian TMDB &amp; Input Manual</h3>
+                        <p class="lp-feature-desc">
+                            Tarik poster resmi, genre, dan kategori Movie/Series secara instan lewat integrasi TMDB, atau gunakan formulir manual untuk film indie, dokumenter, dan judul lokal.
+                        </p>
+                    </article>
+
+                    <article class="lp-feature-card">
+                        <div class="lp-feature-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="m12 3.4 2.6 5.3 5.9.9-4.3 4.2 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.6l5.9-.9L12 3.4Z"/>
+                            </svg>
+                        </div>
+                        <span class="lp-feature-tag">Rating 1–10 &amp; Ulasan</span>
+                        <h3 class="lp-feature-title">Wishlist &amp; Sudah Ditonton Terpisah</h3>
+                        <p class="lp-feature-desc">
+                            Antrean aktif dan arsip tontonan dipisahkan rapi dengan penghitung real-time. Simpan skor rating pribadi <strong>1–10</strong> serta catatan ulasan untuk setiap judul yang tamat.
+                        </p>
+                    </article>
+
+                    <article class="lp-feature-card">
+                        <div class="lp-feature-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
+                            </svg>
+                        </div>
+                        <span class="lp-feature-tag">Supabase RLS &amp; LocalStorage</span>
+                        <h3 class="lp-feature-title">Sinkron Cloud &amp; Mode Demo Terisolasi</h3>
+                        <p class="lp-feature-desc">
+                            Masuk via Email/Password atau Google OAuth berbasis Supabase PostgreSQL + Row Level Security (RLS), atau langsung bereksperimen secara lokal lewat Mode Demo tanpa login.
+                        </p>
+                    </article>
+                </div>
+            </section>
+
+            <!-- 4. Seksi Cara Kerja (#cara-kerja — 3 Langkah Bernomor) -->
+            <section class="lp-section container" id="cara-kerja" aria-labelledby="caraKerjaHeading">
+                <div class="lp-section-head">
+                    <p class="lp-eyebrow"><span class="lp-eyebrow-dot" aria-hidden="true"></span> CARA KERJA</p>
+                    <h2 class="lp-section-title" id="caraKerjaHeading">Tiga langkah dari daftar menumpuk ke layar tontonan.</h2>
+                    <p class="lp-section-subtitle">Alur sederhana yang membuat rekomendasi teman dan temuan media sosial tidak lagi terlupakan.</p>
+                </div>
+
+                <div class="lp-steps-grid">
+                    <article class="lp-step-card">
+                        <div class="lp-step-top">
+                            <span class="lp-step-number">01</span>
+                            <span class="lp-step-line" aria-hidden="true"></span>
+                        </div>
+                        <h3 class="lp-step-title">Kumpulkan Wishlist</h3>
+                        <p class="lp-step-desc">
+                            Cari judul film atau series via TMDB maupun tambah manual, pilih platform streaming seperti Netflix atau Disney+, lalu beri tingkat prioritas.
+                        </p>
+                    </article>
+
+                    <article class="lp-step-card">
+                        <div class="lp-step-top">
+                            <span class="lp-step-number">02</span>
+                            <span class="lp-step-line" aria-hidden="true"></span>
+                        </div>
+                        <h3 class="lp-step-title">Putar Roulette Berbobot</h3>
+                        <p class="lp-step-desc">
+                            Saring berdasarkan kategori, genre, atau platform yang kamu inginkan malam ini, lalu biarkan WatchSpin memilih tontonan terbaik tanpa debat panjang.
+                        </p>
+                    </article>
+
+                    <article class="lp-step-card">
+                        <div class="lp-step-top">
+                            <span class="lp-step-number">03</span>
+                            <span class="lp-step-line" aria-hidden="true"></span>
+                        </div>
+                        <h3 class="lp-step-title">Tonton &amp; Catat Ulasan</h3>
+                        <p class="lp-step-desc">
+                            Tandai selesai setelah menonton agar judul otomatis berpindah ke tab Sudah Ditonton, lengkap dengan rating 1–10 dan catatan kesan pribadimu.
+                        </p>
+                    </article>
+                </div>
+            </section>
+
+            <!-- 5. Seksi Perbandingan Mode Demo vs Akun Cloud (#mode — 2 Kartu Berdampingan) -->
+            <section class="lp-section container" id="mode" aria-labelledby="modeHeading">
+                <div class="lp-section-head">
+                    <p class="lp-eyebrow"><span class="lp-eyebrow-dot" aria-hidden="true"></span> DEMO VS CLOUD</p>
+                    <h2 class="lp-section-title" id="modeHeading">Coba instan tanpa akun, atau sinkronkan di semua perangkat.</h2>
+                    <p class="lp-section-subtitle">Pilih cara pakai yang paling nyaman untukmu—keduanya gratis dan bebas iklan.</p>
+                </div>
+
+                <div class="lp-modes-grid">
+                    <!-- Kartu 1: Mode Demo -->
+                    <article class="lp-mode-card">
+                        <div class="lp-mode-header">
+                            <span class="lp-mode-badge">TANPA LOGIN</span>
+                            <h3 class="lp-mode-title">Mode Demo</h3>
+                            <p class="lp-mode-summary">Cocok untuk mencoba seluruh fitur WatchSpin dalam hitungan detik langsung di browser perangkat ini.</p>
+                        </div>
+
+                        <ul class="lp-mode-list">
+                            <li>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg>
+                                <span>Langsung coba <strong>6 judul contoh</strong> lengkap dengan poster &amp; prioritas</span>
+                            </li>
+                            <li>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg>
+                                <span>Tersimpan lokal di browser perangkat ini (LocalStorage)</span>
+                            </li>
+                            <li>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg>
+                                <span>Tersedia tombol <strong>Reset Demo</strong> kapan saja ke kondisi awal</span>
+                            </li>
+                            <li>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg>
+                                <span>Terisolasi penuh &amp; tidak memengaruhi data pengguna lain</span>
+                            </li>
+                        </ul>
+
+                        <div class="lp-mode-footer">
+                            <a class="lp-btn lp-btn--secondary lp-btn--block" href="/app?mode=demo">
+                                <span>Coba Akun Demo</span>
+                            </a>
+                        </div>
+                    </article>
+
+                    <!-- Kartu 2: Akun Pribadi (Cloud Sync) -->
+                    <article class="lp-mode-card lp-mode-card--featured">
+                        <div class="lp-mode-header">
+                            <div class="lp-mode-badges-row">
+                                <span class="lp-mode-badge lp-mode-badge--accent">CLOUD SYNC</span>
+                                <span class="lp-mode-price">Gratis Selamanya</span>
+                            </div>
+                            <h3 class="lp-mode-title">Akun Pribadi</h3>
+                            <p class="lp-mode-summary">Simpan koleksi wishlist dan catatan ulasanmu secara permanen agar selalu siap dibuka dari mana saja.</p>
+                        </div>
+
+                        <ul class="lp-mode-list">
+                            <li>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg>
+                                <span>Masuk praktis via <strong>Email/Password</strong> atau <strong>Google (Gmail)</strong></span>
+                            </li>
+                            <li>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg>
+                                <span>Sinkron otomatis lintas HP, tablet, dan laptop</span>
+                            </li>
+                            <li>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg>
+                                <span>Data pribadi terlindungi <strong>Row Level Security (RLS)</strong> PostgreSQL</span>
+                            </li>
+                            <li>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg>
+                                <span>Koleksi wishlist kosong yang bersih untuk daftar tontonanmu sendiri</span>
+                            </li>
+                        </ul>
+
+                        <div class="lp-mode-footer">
+                            <a class="lp-btn lp-btn--primary lp-btn--block" id="cloudCardCta" href="/login?tab=register">
+                                <span id="cloudCardCtaText">Buat Akun Gratis</span>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M5 12h14"/>
+                                    <path d="m13 6 6 6-6 6"/>
+                                </svg>
+                            </a>
+                        </div>
+                    </article>
+                </div>
+            </section>
+
+            <!-- 6. Banner CTA Penutup -->
+            <section class="lp-closing-section container" aria-labelledby="closingHeading">
+                <div class="lp-closing-banner">
+                    <div class="lp-closing-copy">
+                        <p class="lp-closing-eyebrow">SIAP NONTON MALAM INI?</p>
+                        <h2 class="lp-closing-title" id="closingHeading">Susun wishlist pertamamu dan biarkan roulette memilih.</h2>
+                        <p class="lp-closing-desc">Mulai dengan akun gratis untuk sinkronisasi lintas perangkat, atau buka Mode Demo sekarang tanpa registrasi.</p>
+                    </div>
+                    <div class="lp-closing-actions">
+                        <a class="lp-btn lp-btn--primary lp-btn--lg" id="closingPrimaryCta" href="/login?tab=register">
+                            <span id="closingPrimaryCtaText">Daftar Gratis Sekarang</span>
+                        </a>
+                        <a class="lp-btn lp-btn--theater-ghost lp-btn--lg" href="/app?mode=demo">
+                            <span>Coba Akun Demo</span>
+                        </a>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer Bersih -->
+        <footer class="lp-footer container">
+            <div class="lp-footer-top">
+                <div class="lp-footer-brand-col">
+                    <a class="brand" href="/" aria-label="WatchSpin — beranda">
+                        <span class="brand-mark" aria-hidden="true">
+                            <svg viewBox="0 0 32 32" fill="none">
+                                <circle cx="16" cy="16" r="9.5" stroke="currentColor" stroke-width="2.4" stroke-dasharray="4.8 4.8"/>
+                                <circle cx="16" cy="16" r="2.6" fill="currentColor"/>
+                                <path d="M16 3.5v3M16 25.5v3M3.5 16h3M25.5 16h3" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+                            </svg>
+                        </span>
+                        <span class="brand-text">WatchSpin<span class="brand-dot">.</span></span>
+                    </a>
+                    <p class="lp-footer-tagline">Aplikasi wishlist film &amp; series modern dengan pengacak kartu berbobot prioritas.</p>
+                </div>
+
+                <nav class="lp-footer-links" aria-label="Tautan cepat WatchSpin">
+                    <a href="/app?mode=demo">Mode Demo</a>
+                    <a href="/login">Masuk</a>
+                    <a href="/login?tab=register" id="footerRegisterLink">Daftar Gratis</a>
+                </nav>
+            </div>
+
+            <div class="lp-footer-bottom">
+                <p>WatchSpin &mdash; Catat, acak, tonton.</p>
+                <p>Data film didukung TMDB &bull; Sinkronisasi Cloud oleh Supabase</p>
+            </div>
+        </footer>
+    </div>
+
+    <noscript>
+        <div class="noscript-banner">
+            Aktifkan JavaScript untuk memainkan preview roulette interaktif, atau langsung buka <a href="/app?mode=demo">Mode Demo</a> maupun <a href="/login">Halaman Masuk</a>.
+        </div>
+    </noscript>
+
+    <script type="module" src="/js/landing.js"></script>
 </body>
 </html>
