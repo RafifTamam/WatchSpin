@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Masuk atau daftar akun WatchSpin untuk menyinkronkan wishlist film dan series lintas perangkat, atau coba langsung Mode Demo tanpa akun.">
+    <meta name="description" content="Masuk atau buat akun WatchSpin untuk menyimpan dan menyinkronkan daftar tontonan film serta series di semua perangkat, atau langsung coba Mode Demo tanpa akun.">
     <meta name="theme-color" content="#F25C2A">
     <title>Masuk atau Daftar — WatchSpin</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23F25C2A'/%3E%3Ccircle cx='32' cy='32' r='17' fill='none' stroke='white' stroke-width='5' stroke-dasharray='18 10'/%3E%3Ccircle cx='32' cy='32' r='5' fill='white'/%3E%3C/svg%3E">
@@ -28,7 +28,7 @@
     <link rel="stylesheet" href="/login/login.css">
 </head>
 <body class="auth-body">
-    <a class="skip-link" href="#authCard">Lewati ke formulir autentikasi</a>
+    <a class="skip-link" href="#authCard">Lewati ke formulir masuk</a>
 
     <div class="auth-shell">
         <div class="auth-ambient" aria-hidden="true">
@@ -71,12 +71,12 @@
         <main class="auth-main container" id="mainContent">
             <section class="auth-card" id="authCard" aria-labelledby="authTitle">
                 <div class="auth-intro">
-                    <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> SINKRONISASI WISHLIST</p>
-                    <h1 class="auth-title" id="authTitle">Simpan tontonanmu di semua perangkat.</h1>
-                    <p class="auth-subtitle" id="authSubtitle">Masuk atau buat akun untuk menyinkronkan wishlist film, rating pribadi, dan riwayat tontonanmu secara otomatis.</p>
+                    <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> AKUN WATCHSPIN</p>
+                    <h1 class="auth-title" id="authTitle">Simpan daftar tontonan di semua perangkat.</h1>
+                    <p class="auth-subtitle" id="authSubtitle">Selamat datang! Masuk atau buat akun agar daftar film &amp; series, rating, serta catatan tontonan Anda tersimpan aman dan sinkron otomatis di HP maupun laptop.</p>
                 </div>
 
-                <div class="auth-tabs" id="authTabs" role="tablist" aria-label="Pilih mode autentikasi">
+                <div class="auth-tabs" id="authTabs" role="tablist" aria-label="Pilih masuk atau daftar">
                     <button class="auth-tab is-active" id="tabLogin" type="button" role="tab" data-auth-tab="login" aria-selected="true" aria-controls="panelLogin" tabindex="0">
                         Masuk
                     </button>
@@ -93,7 +93,7 @@
                                 <path d="M12 8v5M12 16.5v.1"/>
                             </svg>
                         </span>
-                        <p id="cloudNoticeText">Login cloud belum tersedia saat ini. Kamu tetap dapat langsung memakai Mode Demo di bagian bawah.</p>
+                        <p id="cloudNoticeText">Layanan masuk akun sedang tidak tersedia. Anda tetap bisa mencoba Mode Demo.</p>
                     </div>
 
                     <div class="auth-notice" id="authNotice" role="status" hidden>
@@ -214,7 +214,7 @@
                         </span>
                         <span>Coba Akun Demo (Tanpa Login)</span>
                     </a>
-                    <p class="auth-demo-note">Mode Demo memakai 6 film contoh yang tersimpan di browser ini tanpa perlu membuat akun.</p>
+                    <p class="auth-demo-note">Langsung coba dengan 6 judul contoh tanpa perlu membuat akun.</p>
                 </div>
             </section>
         </main>
@@ -226,14 +226,14 @@
                 </span>
                 WatchSpin
             </div>
-            <p>Catat, acak, tonton.</p>
+            <p>Catat, putar, tonton.</p>
         </footer>
     </div>
 
     <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="false"></div>
 
     <noscript>
-        <div class="noscript-banner">Aktifkan JavaScript di browser kamu untuk masuk ke akun WatchSpin, atau buka <a href="/app?mode=demo">Mode Demo</a>.</div>
+        <div class="noscript-banner">Aktifkan JavaScript pada perangkat Anda untuk masuk ke akun WatchSpin, atau buka <a href="/app?mode=demo">Mode Demo</a>.</div>
     </noscript>
 
     <script type="module" src="/js/supabase-client.js"></script>

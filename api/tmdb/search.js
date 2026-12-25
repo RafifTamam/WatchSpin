@@ -87,7 +87,7 @@ export default async function handler(req, res) {
     if (!apiKey) {
         return res.status(200).json({
             results: [],
-            warning: 'TMDB_API_KEY belum dikonfigurasi, gunakan Input Manual'
+            warning: 'Gunakan Tambah Manual untuk mengisi judul film atau series dengan mudah.'
         });
     }
 
@@ -112,13 +112,13 @@ export default async function handler(req, res) {
             if (tmdbResponse.status === 401) {
                 return res.status(502).json({
                     results: [],
-                    error: 'TMDB menolak API key. Periksa kembali environment variable TMDB_API_KEY.'
+                    error: 'Pencarian otomatis sedang tidak tersedia. Gunakan Tambah Manual untuk mengisi judul.'
                 });
             }
 
             return res.status(502).json({
                 results: [],
-                error: 'TMDB sedang tidak dapat diakses. Coba lagi sebentar lagi.'
+                error: 'Layanan pencarian judul sedang sibuk. Coba sebentar lagi atau gunakan Tambah Manual.'
             });
         }
 
@@ -136,8 +136,8 @@ export default async function handler(req, res) {
         return res.status(502).json({
             results: [],
             error: timedOut
-                ? 'Pencarian TMDB melewati batas waktu. Coba lagi.'
-                : 'Gagal terhubung ke TMDB. Periksa koneksi internet lalu coba lagi.'
+                ? 'Pencarian judul memakan waktu terlalu lama. Silakan coba lagi atau gunakan Tambah Manual.'
+                : 'Belum dapat memuat hasil pencarian. Periksa koneksi internet Anda atau gunakan Tambah Manual.'
         });
     }
 }

@@ -22,9 +22,9 @@ const OAUTH_CLEANUP_PARAMS = [
 ];
 
 const PRIORITY_META = {
-    Tinggi: { label: 'HIGH', modifier: 'high', fullLabel: 'HIGH PRIORITY' },
-    Sedang: { label: 'MED', modifier: 'medium', fullLabel: 'MED PRIORITY' },
-    Rendah: { label: 'LOW', modifier: 'low', fullLabel: 'LOW PRIORITY' }
+    Tinggi: { label: 'TINGGI', modifier: 'high', fullLabel: 'PRIORITAS TINGGI' },
+    Sedang: { label: 'SEDANG', modifier: 'medium', fullLabel: 'PRIORITAS SEDANG' },
+    Rendah: { label: 'RENDAH', modifier: 'low', fullLabel: 'PRIORITAS RENDAH' }
 };
 
 const STATUS_OPTIONS = ['Belum Ditonton', 'Sedang Ditonton', 'Selesai'];
@@ -424,7 +424,7 @@ function posterImageMarkup(item, className, { eager = false } = {}) {
 function defaultTmdbFeedbackMarkup() {
     return `
         <span class="tmdb-feedback-icon" aria-hidden="true">${svgIcon('search')}</span>
-        <p>Ketik minimal beberapa huruf, hasilnya langsung muncul di bawah.</p>
+        <p>Ketik minimal dua huruf untuk melihat pilihan judul di bawah.</p>
     `;
 }
 
@@ -454,7 +454,7 @@ async function requestJSON(path, options = {}) {
         response = await fetch(path, { ...options, headers });
     } catch (error) {
         if (error.name === 'AbortError') throw error;
-        throw new Error('Tidak dapat terhubung ke server. Pastikan aplikasi sedang berjalan.');
+        throw new Error('Tidak dapat terhubung ke layanan saat ini. Periksa koneksi internet Anda lalu coba lagi.');
     }
 
     let payload = null;
@@ -552,9 +552,9 @@ function inspectOAuthUrl() {
         if (combined.includes('access_denied') || combined.includes('access denied')) {
             errorMessage = 'Proses masuk dengan Google dibatalkan atau akses ditolak.';
         } else if (combined.includes('expired') || combined.includes('flow_state')) {
-            errorMessage = 'Sesi autentikasi telah kedaluwarsa. Silakan coba masuk kembali.';
+            errorMessage = 'Batas waktu masuk telah berakhir. Silakan coba masuk kembali.';
         } else {
-            errorMessage = 'Autentikasi tidak dapat diselesaikan. Silakan coba masuk kembali.';
+            errorMessage = 'Proses masuk belum dapat diselesaikan. Silakan coba masuk kembali.';
         }
     }
 
@@ -695,7 +695,7 @@ function syncDemoBannerUI() {
         if (els.demoBannerBadgeText) els.demoBannerBadgeText.textContent = 'PRATINJAU DEMO';
         if (els.demoBannerMessage) {
             els.demoBannerMessage.textContent =
-                'Anda sedang melihat Mode Demo lokal. Perubahan di sini tidak memengaruhi koleksi cloud akun Anda.';
+                'Anda sedang meninjau Mode Demo. Perubahan di sini tidak memengaruhi daftar di akun Anda.';
         }
         if (els.demoCtaLink) els.demoCtaLink.setAttribute('href', '/app');
         if (els.demoCtaText) els.demoCtaText.textContent = 'Kembali ke Akun Saya';
@@ -703,7 +703,7 @@ function syncDemoBannerUI() {
         if (els.demoBannerBadgeText) els.demoBannerBadgeText.textContent = 'MODE DEMO';
         if (els.demoBannerMessage) {
             els.demoBannerMessage.textContent =
-                'Daftar contoh ini tersimpan sementara di browser perangkat ini dan belum tersinkron ke cloud.';
+                'Daftar contoh ini tersimpan sementara di perangkat ini. Masuk untuk menyimpan permanen di akun Anda.';
         }
         if (els.demoCtaLink) els.demoCtaLink.setAttribute('href', '/login?tab=register');
         if (els.demoCtaText) els.demoCtaText.textContent = 'Simpan ke Akun';
@@ -762,7 +762,7 @@ function syncAccountUI() {
     if (els.dropdownSyncText) {
         els.dropdownSyncText.textContent = isDemoPreview
             ? 'Sedang meninjau Mode Demo'
-            : 'Sinkron Cloud Aktif';
+            : 'Tersinkron ke Akun';
     }
 
     if (els.dropdownModeLink && els.dropdownModeLinkText) {
@@ -890,11 +890,11 @@ async function ensureStorageAdapter() {
                         if (!error && data?.session) {
                             session = data.session;
                         } else if (error && !oauthErrorMessage) {
-                            oauthErrorMessage = 'Sesi login Google gagal diverifikasi. Silakan coba masuk kembali.';
+                            oauthErrorMessage = 'Masuk dengan Google belum berhasil diverifikasi. Silakan coba masuk kembali.';
                         }
                     } catch {
                         if (!oauthErrorMessage) {
-                            oauthErrorMessage = 'Sesi login Google gagal diverifikasi. Silakan coba masuk kembali.';
+                            oauthErrorMessage = 'Masuk dengan Google belum berhasil diverifikasi. Silakan coba masuk kembali.';
                         }
                     }
                 }
@@ -1136,7 +1136,7 @@ async function createSpinResult() {
     const allItems = await loadItemsFromStorage();
     const pool = getSpinPool(allItems);
     if (pool.length === 0) {
-        throw new Error('Tidak ada tontonan yang sesuai filter spin');
+        throw new Error('Tidak ada tontonan yang cocok dengan pilihan filter ini.');
     }
 
     const winner = pickWeightedItem(pool);
@@ -1279,11 +1279,11 @@ function syncLibraryUI() {
     if (state.loading && !state.loaded) {
         els.resultsSummary.textContent = isCompletedView()
             ? 'Memuat riwayat tontonan...'
-            : 'Memuat wishlist...';
+            : 'Memuat daftar tontonan...';
     } else if (state.error && !state.loaded) {
         els.resultsSummary.textContent = isCompletedView()
             ? 'Riwayat tontonan gagal dimuat.'
-            : 'Wishlist gagal dimuat.';
+            : 'Daftar tontonan gagal dimuat.';
     } else if (isCompletedView()) {
         els.resultsSummary.textContent = hasActiveFilters()
             ? `Menampilkan ${state.items.length} dari ${total} tontonan selesai`
@@ -1291,15 +1291,15 @@ function syncLibraryUI() {
     } else if (hasActiveFilters()) {
         els.resultsSummary.textContent = `${state.items.length} dari ${total} judul ditampilkan`;
     } else {
-        els.resultsSummary.textContent = `${total} judul di wishlist`;
+        els.resultsSummary.textContent = `${total} judul dalam daftar tonton`;
     }
 
     if (counts.active > 0) {
-        els.dockSubtitle.textContent = `${counts.active} judul siap diacak.`;
+        els.dockSubtitle.textContent = `${counts.active} judul siap diputar.`;
     } else if (counts.completed > 0) {
-        els.dockSubtitle.textContent = 'Wishlist kosong. Masukkan lagi judul untuk diacak.';
+        els.dockSubtitle.textContent = 'Daftar tonton kosong. Tambahkan judul baru untuk diputar.';
     } else {
-        els.dockSubtitle.textContent = 'Tambah minimal satu judul dulu buat diacak.';
+        els.dockSubtitle.textContent = 'Tambahkan minimal satu judul untuk mulai memutar pilihan.';
     }
 
     syncSearchUI();
@@ -1333,18 +1333,18 @@ function renderSpinFilters() {
     const facets = deriveFacets(spinLibrary);
 
     renderSpinFilterPills(els.spinCategoryFilters, 'category', [
-        { value: 'All', label: 'All' },
+        { value: 'All', label: 'Semua' },
         { value: 'Movie', label: 'Movie' },
         { value: 'Series', label: 'Series' }
     ]);
 
     renderSpinFilterPills(els.spinGenreFilters, 'genre', [
-        { value: 'All', label: 'All' },
+        { value: 'All', label: 'Semua' },
         ...facets.genres.map((genre) => ({ value: genre, label: genre }))
     ]);
 
     renderSpinFilterPills(els.spinPlatformFilters, 'platform', [
-        { value: 'All', label: 'All' },
+        { value: 'All', label: 'Semua' },
         ...facets.platforms.map((platform) => ({ value: platform, label: platform }))
     ]);
 
@@ -1427,7 +1427,7 @@ function watchCardMarkup(item, index) {
                     <span class="category-chip ${categoryClass(item.category)}">${escapeHTML(item.category)}</span>
                 </div>
 
-                <div class="card-meta" aria-label="Metadata tontonan">
+                <div class="card-meta" aria-label="Info singkat tontonan">
                     <span class="meta-item meta-item--platform" title="${escapeHTML(item.platform)}">${svgIcon('tv')}<span>${escapeHTML(item.platform)}</span></span>
                     <span class="meta-divider" aria-hidden="true">•</span>
                     <span class="meta-item meta-item--genre" title="${escapeHTML(item.genre)}">${svgIcon('film')}<span>${escapeHTML(item.genre)}</span></span>
@@ -1536,7 +1536,7 @@ function isDemoEmptyLibraryState() {
 function emptyStateMarkup() {
     const showDemoRestoreAction = isDemoEmptyLibraryState();
     const demoRestoreButton = showDemoRestoreAction
-        ? `<button class="button-ghost" type="button" data-grid-action="reset-demo"${state.demoResetting ? ' disabled' : ''}>${svgIcon('rotate')} Muat Ulang 6 Data Demo</button>`
+        ? `<button class="button-ghost" type="button" data-grid-action="reset-demo"${state.demoResetting ? ' disabled' : ''}>${svgIcon('rotate')} Muat Ulang 6 Judul Contoh</button>`
         : '';
 
     if (isCompletedView()) {
@@ -1623,8 +1623,8 @@ function errorStateMarkup(message) {
     return `
         <div class="state-panel">
             <span class="state-panel-icon" aria-hidden="true">${svgIcon('alert')}</span>
-            <h3>${isCompletedView() ? 'Riwayat tontonan belum bisa dimuat.' : 'Wishlist belum bisa dimuat.'}</h3>
-            <p>${escapeHTML(message || 'Terjadi kesalahan saat memuat data dari penyimpanan browser.')}</p>
+            <h3>${isCompletedView() ? 'Riwayat tontonan belum bisa dimuat.' : 'Daftar tontonan belum bisa dimuat.'}</h3>
+            <p>${escapeHTML(message || 'Terjadi kendala saat memuat daftar tontonan Anda.')}</p>
             <button class="button-primary" type="button" data-grid-action="retry">Coba lagi</button>
         </div>
     `;
@@ -1777,11 +1777,11 @@ function updateEditorHint() {
     }
 
     if (state.editor.sourceTab === 'tmdb' && !state.editor.selected) {
-        els.editorHint.textContent = 'Pilih judul dari TMDB atau isi input manual.';
+        els.editorHint.textContent = 'Cari judul otomatis atau gunakan Tambah Manual.';
     } else if (state.editor.sourceTab === 'manual') {
         els.editorHint.textContent = 'Isi detail yang diperlukan, lalu simpan.';
     } else {
-        els.editorHint.textContent = 'Data film sudah masuk. Tinggal atur prioritas atau catatan kalau perlu.';
+        els.editorHint.textContent = 'Detail judul sudah terisi. Atur platform, prioritas, atau catatan bila perlu.';
     }
 }
 
@@ -1909,7 +1909,7 @@ function renderSelectedTmdb(result) {
             ${!result.poster_url ? `<span class="tmdb-selected-fallback">${escapeHTML(result.title)}</span>` : ''}
         </div>
         <div class="tmdb-selected-info">
-            <span>DIPILIH DARI TMDB</span>
+            <span>TERISI OTOMATIS</span>
             <h3>${escapeHTML(result.title)}</h3>
             <p>${escapeHTML(result.release_year || 'Tahun tidak tersedia')} · ${escapeHTML(result.category)} · ${escapeHTML(result.genre)}</p>
         </div>
@@ -1970,8 +1970,8 @@ function renderTmdbResults(results) {
         els.tmdbFeedback.className = 'tmdb-feedback';
         els.tmdbFeedback.innerHTML = tmdbFeedbackMarkup({
             icon: 'search',
-            title: 'Tidak ada hasil yang cocok.',
-            message: 'Coba kata kunci lain atau gunakan Input Manual.'
+            title: 'Tidak ada judul yang cocok.',
+            message: 'Coba kata kunci lain atau gunakan Tambah Manual.'
         });
         return;
     }
@@ -2035,9 +2035,9 @@ async function searchTMDB(query) {
             els.tmdbFeedback.className = 'tmdb-feedback tmdb-feedback--warning';
             els.tmdbFeedback.innerHTML = tmdbFeedbackMarkup({
                 icon: 'info',
-                title: 'Pencarian TMDB belum aktif.',
+                title: 'Pencarian otomatis sedang tidak tersedia.',
                 message: payload.warning,
-                action: '<button class="tmdb-feedback-action" type="button" data-tmdb-action="manual">Gunakan Input Manual</button>'
+                action: '<button class="tmdb-feedback-action" type="button" data-tmdb-action="manual">Gunakan Tambah Manual</button>'
             });
             els.tmdbResults.hidden = true;
             return;
@@ -2051,9 +2051,9 @@ async function searchTMDB(query) {
         els.tmdbFeedback.className = 'tmdb-feedback tmdb-feedback--error';
         els.tmdbFeedback.innerHTML = tmdbFeedbackMarkup({
             icon: 'alert',
-            title: 'Pencarian gagal.',
-            message: error.message || 'Tidak dapat menghubungi TMDB.',
-            action: '<button class="tmdb-feedback-action" type="button" data-tmdb-action="manual">Gunakan Input Manual</button>'
+            title: 'Pencarian otomatis belum berhasil.',
+            message: error.message || 'Gunakan Tambah Manual untuk mengisi judul film atau series.',
+            action: '<button class="tmdb-feedback-action" type="button" data-tmdb-action="manual">Gunakan Tambah Manual</button>'
         });
         els.tmdbResults.hidden = true;
     } finally {
@@ -2119,7 +2119,7 @@ function openEditor({ mode = 'create', itemId = null } = {}) {
 
     if (state.editor.mode === 'edit') {
         populateForm(item);
-        els.editorEyebrow.textContent = 'UPDATE WISHLIST';
+        els.editorEyebrow.textContent = 'PERBARUI TONTONAN';
         els.editorTitle.textContent = 'Edit tontonan';
         els.editorTabs.hidden = true;
         els.tmdbPane.hidden = true;
@@ -2129,7 +2129,7 @@ function openEditor({ mode = 'create', itemId = null } = {}) {
         els.itemTmdbId.value = item.tmdb_id ?? '';
     } else {
         resetFormFields();
-        els.editorEyebrow.textContent = 'NEW WISHLIST';
+        els.editorEyebrow.textContent = 'TONTONAN BARU';
         els.editorTitle.textContent = 'Tambah tontonan';
         els.editorTabs.hidden = false;
         els.tmdbPane.hidden = false;
@@ -2211,7 +2211,7 @@ function validateEditorForm() {
     }
 
     if (posterUrl && !/^https?:\/\/\S+$/i.test(posterUrl)) {
-        errors.push(markFieldError(els.itemPosterUrl, 'URL poster harus diawali http:// atau https://.'));
+        errors.push(markFieldError(els.itemPosterUrl, 'Tautan poster harus diawali http:// atau https://.'));
     }
 
     let rating = null;
@@ -2258,7 +2258,7 @@ async function handleEditorSubmit(event) {
     if (state.editor.saving) return;
     if (state.editor.mode === 'create' && els.watchlistForm.hidden) {
         els.formError.hidden = false;
-        els.formError.textContent = 'Pilih judul dari TMDB terlebih dahulu, atau gunakan Input Manual.';
+        els.formError.textContent = 'Pilih judul dari hasil pencarian terlebih dahulu, atau gunakan Tambah Manual.';
         return;
     }
 
@@ -2511,8 +2511,8 @@ function requestResetDemoData(triggerButton = null) {
     }
 
     openConfirm({
-        title: 'Reset data demo?',
-        message: 'Perubahan lokal pada daftar demo akan dikembalikan ke 6 judul contoh awal. Akun cloud dan pengaturan tema kamu tidak akan terpengaruh.',
+        title: 'Reset daftar demo?',
+        message: 'Seluruh perubahan pada Mode Demo akan dikembalikan ke 6 judul contoh awal. Daftar di akun pribadi dan pilihan tema Anda tidak akan berubah.',
         confirmLabel: 'Ya, reset demo',
         busyLabel: 'Memulihkan...',
         variant: 'accent',
@@ -2522,7 +2522,7 @@ function requestResetDemoData(triggerButton = null) {
 
             const adapter = activeStorageAdapter || await ensureStorageAdapter();
             if (!adapter || adapter.mode !== 'demo' || typeof adapter.resetDemoData !== 'function') {
-                throw new Error('Reset data demo hanya tersedia pada Mode Demo.');
+                throw new Error('Pengaturan ulang daftar contoh hanya tersedia pada Mode Demo.');
             }
 
             state.demoResetting = true;
@@ -2563,7 +2563,7 @@ function requestResetDemoData(triggerButton = null) {
                 }
 
                 await refreshWatchlist({ forceReload: false });
-                showToast('Data demo dikembalikan ke 6 judul contoh.', 'success');
+                showToast('Daftar demo dikembalikan ke 6 judul contoh awal.', 'success');
             } finally {
                 state.demoResetting = false;
                 setDemoResetButtonsDisabled(false);
@@ -2746,11 +2746,11 @@ function openDetail(itemId) {
                     <div class="detail-poster-fallback">${escapeHTML(item.title)}</div>
                     ${poster}
                 </div>
-                <span class="detail-source-note">${svgIcon('film')} ${item.source_type === 'TMDB' ? 'Metadata dari TMDB' : 'Ditambahkan manual'}</span>
+                <span class="detail-source-note">${svgIcon('film')} ${item.source_type === 'TMDB' ? 'Info terisi otomatis' : 'Ditambahkan manual'}</span>
             </div>
 
             <div class="detail-main">
-                <p class="modal-eyebrow">TONTONAN DETAIL</p>
+                <p class="modal-eyebrow">DETAIL TONTONAN</p>
                 <div class="detail-title-row">
                     <h2 class="detail-title" id="detailTitle">${escapeHTML(item.title)}</h2>
                     <span class="detail-badge detail-badge--category">${escapeHTML(item.category)}</span>
@@ -2872,7 +2872,7 @@ function resetSpinStage() {
     const idleCopy = els.spinIdle.querySelector('p');
     if (idleTitle) idleTitle.textContent = 'Siap diputar.';
     if (idleCopy) {
-        idleCopy.innerHTML = 'Tekan tombol di bawah untuk langsung mengacak pilihan.';
+        idleCopy.innerHTML = 'Tekan tombol di bawah untuk langsung memutar pilihan.';
     }
     els.spinError.hidden = true;
     els.spinButton.disabled = false;
@@ -2938,7 +2938,7 @@ function closeSpinModal({ restoreFocus = true } = {}) {
 }
 
 function showSpinError(message) {
-    els.spinErrorText.textContent = message || 'Tidak ada tontonan yang sesuai filter spin.';
+    els.spinErrorText.textContent = message || 'Tidak ada tontonan yang cocok dengan pilihan filter ini.';
     els.spinError.hidden = false;
 }
 
@@ -3170,7 +3170,7 @@ async function triggerSpin() {
         els.spinStart.hidden = false;
         els.winnerPanel.hidden = true;
         setSpinButtonState({ loading: false, label: 'PUTAR SEKARANG' });
-        showSpinError(error.message || 'Tidak ada tontonan yang sesuai filter spin.');
+        showSpinError(error.message || 'Tidak ada tontonan yang cocok dengan pilihan filter ini.');
     }
 }
 
@@ -3241,7 +3241,7 @@ function bindSpinEvents() {
         resetSpinStage();
 
         els.spinIdle.querySelector('h3').textContent = 'Siap diputar.';
-        els.spinIdle.querySelector('p').innerHTML = 'Tekan tombol di bawah untuk langsung mengacak pilihan.';
+        els.spinIdle.querySelector('p').innerHTML = 'Tekan tombol di bawah untuk langsung memutar pilihan.';
     });
 }
 

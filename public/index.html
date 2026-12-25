@@ -3,9 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="WatchSpin membantu kamu menyimpan wishlist film &amp; series dari TMDB atau input manual, memisahkan tontonan selesai, dan memilih tontonan malam ini lewat Weighted Card Roulette.">
+    <meta name="description" content="WatchSpin membantu Anda mengumpulkan daftar film &amp; series incaran, memisahkan tontonan yang sudah selesai, memberi rating &amp; catatan, serta memutar pilihan tontonan malam ini sesuai prioritas.">
     <meta name="theme-color" content="#F25C2A">
-    <title>WatchSpin — Wishlist Film &amp; Series dengan Weighted Card Roulette</title>
+    <title>WatchSpin — Daftar Tontonan Film &amp; Series Anti Bingung</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23F25C2A'/%3E%3Ccircle cx='32' cy='32' r='17' fill='none' stroke='white' stroke-width='5' stroke-dasharray='18 10'/%3E%3Ccircle cx='32' cy='32' r='5' fill='white'/%3E%3C/svg%3E">
     <script>
         (function () {
@@ -52,7 +52,7 @@
                 <nav class="lp-nav" aria-label="Navigasi bagian halaman">
                     <a class="lp-nav-link" href="#fitur">Fitur</a>
                     <a class="lp-nav-link" href="#cara-kerja">Cara Kerja</a>
-                    <a class="lp-nav-link" href="#mode">Demo vs Cloud</a>
+                    <a class="lp-nav-link" href="#mode">Demo vs Akun</a>
                 </nav>
 
                 <div class="lp-header-actions">
@@ -100,7 +100,7 @@
                     <div class="lp-hero-copy">
                         <div class="lp-pill-badge">
                             <span class="lp-pill-dot" aria-hidden="true"></span>
-                            <span>Wishlist Film &amp; Series &bull; Weighted Roulette</span>
+                            <span>Daftar Film &amp; Series &bull; Putar Sesuai Prioritas</span>
                         </div>
 
                         <h1 class="lp-hero-title" id="heroHeading">
@@ -108,12 +108,12 @@
                         </h1>
 
                         <p class="lp-hero-lead">
-                            Simpan daftar film &amp; series incaranmu lewat pencarian TMDB atau input manual, pisahkan judul yang sudah selesai ditonton, lalu putar roulette berbobot prioritas—sinkron otomatis di cloud atau langsung coba tanpa akun.
+                            Kumpulkan film &amp; series incaran dengan poster yang terisi otomatis saat mencari judul, pisahkan yang belum dan sudah ditonton, lalu putar pilihan sesuai prioritas—tersimpan aman di akun pribadi atau langsung coba tanpa daftar.
                         </p>
 
                         <div class="lp-session-banner" id="heroUserBanner" hidden>
                             <span class="lp-session-dot" aria-hidden="true"></span>
-                            <span id="heroUserBannerText">Sesi aktif terdeteksi</span>
+                            <span id="heroUserBannerText">Akun Anda sedang aktif</span>
                         </div>
 
                         <div class="lp-hero-actions">
@@ -138,16 +138,16 @@
                                 <circle cx="12" cy="12" r="9"/>
                                 <path d="m8.5 12.2 2.4 2.4 4.8-5"/>
                             </svg>
-                            <span>Mode Demo menyediakan <strong>6 judul contoh siap coba</strong> langsung di browser ini tanpa perlu membuat akun.</span>
+                            <span>Mode Demo menyediakan <strong>6 tontonan contoh siap pakai</strong> langsung di perangkat ini tanpa perlu daftar.</span>
                         </p>
                     </div>
 
                     <!-- Kolom Kanan: Mini Interactive Card Roulette (#0B0B0D Dark Theater Stage) -->
-                    <div class="lp-theater-card" aria-label="Preview interaktif Weighted Card Roulette">
+                    <div class="lp-theater-card" aria-label="Simulasi interaktif pengacak tontonan sesuai prioritas">
                         <div class="lp-theater-topbar">
                             <div class="lp-theater-status">
                                 <span class="lp-theater-pulse" aria-hidden="true"></span>
-                                <span>THEATER STAGE PREVIEW</span>
+                                <span>SIMULASI PUTAR PILIHAN</span>
                             </div>
                             <div class="lp-weight-legend" aria-label="Keterangan bobot prioritas">
                                 <span class="lp-weight-chip lp-weight-chip--high">Tinggi &times;5</span>
@@ -172,18 +172,18 @@
                                     <path d="M16 3h5v5M21 3l-6.5 6.5a4 4 0 0 1-5.7 0l-.6-.6a4 4 0 0 0-5.7 0L3 8.4"/>
                                     <path d="M3 21l4.5-4.5a4 4 0 0 1 5.7 0l.6.6a4 4 0 0 0 5.7 0L21 15.6"/>
                                 </svg>
-                                <span id="previewSpinBtnLabel">Putar Preview</span>
+                                <span id="previewSpinBtnLabel">Coba Putar</span>
                             </button>
 
                             <div class="lp-winner-strip" id="previewWinnerStrip" aria-live="polite">
                                 <div class="lp-winner-placeholder" id="previewWinnerIdle">
-                                    <span class="lp-winner-kicker">SIAP DIUJI COBA</span>
-                                    <p class="lp-winner-hint">Klik <strong>Putar Preview</strong> untuk menguji algoritma weighted random (Tinggi &times;5, Sedang &times;3, Rendah &times;1).</p>
+                                    <span class="lp-winner-kicker">SIAP DIPUTAR</span>
+                                    <p class="lp-winner-hint">Tekan <strong>Coba Putar</strong> untuk mengacak pilihan sesuai prioritas (Tinggi peluang terbesar &times;5, Sedang &times;3, Rendah &times;1).</p>
                                 </div>
 
                                 <div class="lp-winner-result" id="previewWinnerResult" hidden>
                                     <div class="lp-winner-header">
-                                        <span class="lp-winner-kicker">PILIHAN TERPILIH</span>
+                                        <span class="lp-winner-kicker">PILIHAN MALAM INI</span>
                                         <span class="lp-winner-weight" id="previewWinnerWeight">Tinggi &times;5</span>
                                     </div>
                                     <div class="lp-winner-main">
@@ -191,7 +191,7 @@
                                         <span class="lp-winner-meta" id="previewWinnerMeta">Movie &bull; Netflix</span>
                                     </div>
                                     <a class="lp-winner-demo-link" href="/app?mode=demo">
-                                        <span>Coba fitur Spin penuh di Mode Demo</span>
+                                        <span>Coba fitur putar lengkap di Mode Demo</span>
                                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                             <path d="M5 12h14"/>
                                             <path d="m13 6 6 6-6 6"/>
@@ -208,8 +208,8 @@
             <section class="lp-section container" id="fitur" aria-labelledby="fiturHeading">
                 <div class="lp-section-head">
                     <p class="lp-eyebrow"><span class="lp-eyebrow-dot" aria-hidden="true"></span> FITUR UNGGULAN</p>
-                    <h2 class="lp-section-title" id="fiturHeading">Dirancang agar waktu santaimu tidak habis untuk scrolling.</h2>
-                    <p class="lp-section-subtitle">Semua kebutuhan pencinta film dan series dalam satu antarmuka bersih, cepat, dan bebas iklan.</p>
+                    <h2 class="lp-section-title" id="fiturHeading">Dirancang agar waktu santai tidak habis untuk bingung memilih.</h2>
+                    <p class="lp-section-subtitle">Semua kebutuhan pencinta film dan series dalam satu tampilan bersih, nyaman, dan bebas iklan.</p>
                 </div>
 
                 <div class="lp-features-grid">
@@ -220,10 +220,10 @@
                                 <path d="M3 21l4.5-4.5a4 4 0 0 1 5.7 0l.6.6a4 4 0 0 0 5.7 0L21 15.6"/>
                             </svg>
                         </div>
-                        <span class="lp-feature-tag">Prioritas &times;5 / &times;3 / &times;1</span>
-                        <h3 class="lp-feature-title">Weighted Card Roulette</h3>
+                        <span class="lp-feature-tag">Peluang &times;5 / &times;3 / &times;1</span>
+                        <h3 class="lp-feature-title">Putar Pilihan Sesuai Prioritas</h3>
                         <p class="lp-feature-desc">
-                            Judul berprioritas <strong>Tinggi (&times;5)</strong> mendapat peluang terpilih lebih besar dibanding <strong>Sedang (&times;3)</strong> dan <strong>Rendah (&times;1)</strong>, sementara item berstatus Selesai otomatis dikecualikan.
+                            Judul berprioritas <strong>Tinggi (&times;5)</strong> mendapat peluang terpilih paling besar dibanding <strong>Sedang (&times;3)</strong> dan <strong>Rendah (&times;1)</strong>, sedangkan tontonan yang sudah selesai otomatis tidak ikut diacak.
                         </p>
                     </article>
 
@@ -235,10 +235,10 @@
                                 <path d="M11 8v6M8 11h6"/>
                             </svg>
                         </div>
-                        <span class="lp-feature-tag">Katalog Otomatis &amp; Fleksibel</span>
-                        <h3 class="lp-feature-title">Pencarian TMDB &amp; Input Manual</h3>
+                        <span class="lp-feature-tag">Terisi Otomatis &amp; Praktis</span>
+                        <h3 class="lp-feature-title">Cari Judul Otomatis &amp; Tambah Manual</h3>
                         <p class="lp-feature-desc">
-                            Tarik poster resmi, genre, dan kategori Movie/Series secara instan lewat integrasi TMDB, atau gunakan formulir manual untuk film indie, dokumenter, dan judul lokal.
+                            Ketik judul film atau series agar poster, kategori, dan genre langsung terisi otomatis, atau gunakan tambah manual untuk mencatat film independen, dokumenter, dan tontonan favorit lainnya.
                         </p>
                     </article>
 
@@ -248,10 +248,10 @@
                                 <path d="m12 3.4 2.6 5.3 5.9.9-4.3 4.2 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.6l5.9-.9L12 3.4Z"/>
                             </svg>
                         </div>
-                        <span class="lp-feature-tag">Rating 1–10 &amp; Ulasan</span>
-                        <h3 class="lp-feature-title">Wishlist &amp; Sudah Ditonton Terpisah</h3>
+                        <span class="lp-feature-tag">Rating 1–10 &amp; Catatan</span>
+                        <h3 class="lp-feature-title">Belum &amp; Sudah Ditonton Terpisah</h3>
                         <p class="lp-feature-desc">
-                            Antrean aktif dan arsip tontonan dipisahkan rapi dengan penghitung real-time. Simpan skor rating pribadi <strong>1–10</strong> serta catatan ulasan untuk setiap judul yang tamat.
+                            Antrean tontonan dan judul yang sudah tamat dipisahkan rapi. Simpan rating pribadi <strong>1–10</strong> serta catatan singkat untuk setiap tontonan yang selesai.
                         </p>
                     </article>
 
@@ -261,10 +261,10 @@
                                 <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
                             </svg>
                         </div>
-                        <span class="lp-feature-tag">Supabase RLS &amp; LocalStorage</span>
-                        <h3 class="lp-feature-title">Sinkron Cloud &amp; Mode Demo Terisolasi</h3>
+                        <span class="lp-feature-tag">Sinkron Semua Perangkat</span>
+                        <h3 class="lp-feature-title">Tersimpan di Akun &amp; Mode Demo Instan</h3>
                         <p class="lp-feature-desc">
-                            Masuk via Email/Password atau Google OAuth berbasis Supabase PostgreSQL + Row Level Security (RLS), atau langsung bereksperimen secara lokal lewat Mode Demo tanpa login.
+                            Masuk cepat dengan Email atau akun Google agar daftar tontonan tersimpan aman dan otomatis sinkron di HP maupun laptop, atau langsung coba Mode Demo tanpa mendaftar.
                         </p>
                     </article>
                 </div>
@@ -275,7 +275,7 @@
                 <div class="lp-section-head">
                     <p class="lp-eyebrow"><span class="lp-eyebrow-dot" aria-hidden="true"></span> CARA KERJA</p>
                     <h2 class="lp-section-title" id="caraKerjaHeading">Tiga langkah dari daftar menumpuk ke layar tontonan.</h2>
-                    <p class="lp-section-subtitle">Alur sederhana yang membuat rekomendasi teman dan temuan media sosial tidak lagi terlupakan.</p>
+                    <p class="lp-section-subtitle">Alur sederhana agar rekomendasi teman dan tontonan incaran tidak lagi terlupakan.</p>
                 </div>
 
                 <div class="lp-steps-grid">
@@ -284,9 +284,9 @@
                             <span class="lp-step-number">01</span>
                             <span class="lp-step-line" aria-hidden="true"></span>
                         </div>
-                        <h3 class="lp-step-title">Kumpulkan Wishlist</h3>
+                        <h3 class="lp-step-title">Kumpulkan Daftar Tontonan</h3>
                         <p class="lp-step-desc">
-                            Cari judul film atau series via TMDB maupun tambah manual, pilih platform streaming seperti Netflix atau Disney+, lalu beri tingkat prioritas.
+                            Cari judul film atau series agar poster dan infonya terisi otomatis atau tambahkan sendiri, pilih tempat menonton seperti Netflix atau Disney+, lalu atur prioritasnya.
                         </p>
                     </article>
 
@@ -295,9 +295,9 @@
                             <span class="lp-step-number">02</span>
                             <span class="lp-step-line" aria-hidden="true"></span>
                         </div>
-                        <h3 class="lp-step-title">Putar Roulette Berbobot</h3>
+                        <h3 class="lp-step-title">Putar Pilihan Sesuai Prioritas</h3>
                         <p class="lp-step-desc">
-                            Saring berdasarkan kategori, genre, atau platform yang kamu inginkan malam ini, lalu biarkan WatchSpin memilih tontonan terbaik tanpa debat panjang.
+                            Saring berdasarkan kategori, genre, atau layanan tontonan yang diinginkan malam ini, lalu putar pilihan untuk mendapatkan tontonan terbaik tanpa debat panjang.
                         </p>
                     </article>
 
@@ -306,47 +306,47 @@
                             <span class="lp-step-number">03</span>
                             <span class="lp-step-line" aria-hidden="true"></span>
                         </div>
-                        <h3 class="lp-step-title">Tonton &amp; Catat Ulasan</h3>
+                        <h3 class="lp-step-title">Tonton &amp; Catat Kesan</h3>
                         <p class="lp-step-desc">
-                            Tandai selesai setelah menonton agar judul otomatis berpindah ke tab Sudah Ditonton, lengkap dengan rating 1–10 dan catatan kesan pribadimu.
+                            Tandai selesai setelah menonton agar judul otomatis berpindah ke daftar Sudah Ditonton, lengkap dengan rating 1–10 dan catatan kesan pribadi Anda.
                         </p>
                     </article>
                 </div>
             </section>
 
-            <!-- 5. Seksi Perbandingan Mode Demo vs Akun Cloud (#mode — 2 Kartu Berdampingan) -->
+            <!-- 5. Seksi Perbandingan Mode Demo vs Akun Pribadi (#mode — 2 Kartu Berdampingan) -->
             <section class="lp-section container" id="mode" aria-labelledby="modeHeading">
                 <div class="lp-section-head">
-                    <p class="lp-eyebrow"><span class="lp-eyebrow-dot" aria-hidden="true"></span> DEMO VS CLOUD</p>
-                    <h2 class="lp-section-title" id="modeHeading">Coba instan tanpa akun, atau sinkronkan di semua perangkat.</h2>
-                    <p class="lp-section-subtitle">Pilih cara pakai yang paling nyaman untukmu—keduanya gratis dan bebas iklan.</p>
+                    <p class="lp-eyebrow"><span class="lp-eyebrow-dot" aria-hidden="true"></span> DEMO VS AKUN PRIBADI</p>
+                    <h2 class="lp-section-title" id="modeHeading">Langsung coba tanpa daftar, atau sinkronkan di semua perangkat.</h2>
+                    <p class="lp-section-subtitle">Pilih cara pakai yang paling nyaman untuk Anda—keduanya gratis dan bebas iklan.</p>
                 </div>
 
                 <div class="lp-modes-grid">
                     <!-- Kartu 1: Mode Demo -->
                     <article class="lp-mode-card">
                         <div class="lp-mode-header">
-                            <span class="lp-mode-badge">TANPA LOGIN</span>
+                            <span class="lp-mode-badge">TANPA DAFTAR</span>
                             <h3 class="lp-mode-title">Mode Demo</h3>
-                            <p class="lp-mode-summary">Cocok untuk mencoba seluruh fitur WatchSpin dalam hitungan detik langsung di browser perangkat ini.</p>
+                            <p class="lp-mode-summary">Langsung coba seluruh fitur WatchSpin dalam hitungan detik tanpa perlu membuat akun.</p>
                         </div>
 
                         <ul class="lp-mode-list">
                             <li>
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg>
-                                <span>Langsung coba <strong>6 judul contoh</strong> lengkap dengan poster &amp; prioritas</span>
+                                <span>Langsung coba dengan <strong>6 tontonan contoh</strong> lengkap dengan poster &amp; prioritas</span>
                             </li>
                             <li>
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg>
-                                <span>Tersimpan lokal di browser perangkat ini (LocalStorage)</span>
+                                <span>Perubahan tersimpan sementara di perangkat ini</span>
                             </li>
                             <li>
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg>
-                                <span>Tersedia tombol <strong>Reset Demo</strong> kapan saja ke kondisi awal</span>
+                                <span>Bisa diatur ulang ke daftar contoh awal kapan saja</span>
                             </li>
                             <li>
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg>
-                                <span>Terisolasi penuh &amp; tidak memengaruhi data pengguna lain</span>
+                                <span>Bebas mencoba kelola tontonan dan putar pilihan sepuasnya</span>
                             </li>
                         </ul>
 
@@ -357,33 +357,33 @@
                         </div>
                     </article>
 
-                    <!-- Kartu 2: Akun Pribadi (Cloud Sync) -->
+                    <!-- Kartu 2: Akun Pribadi -->
                     <article class="lp-mode-card lp-mode-card--featured">
                         <div class="lp-mode-header">
                             <div class="lp-mode-badges-row">
-                                <span class="lp-mode-badge lp-mode-badge--accent">CLOUD SYNC</span>
+                                <span class="lp-mode-badge lp-mode-badge--accent">SINKRON OTOMATIS</span>
                                 <span class="lp-mode-price">Gratis Selamanya</span>
                             </div>
                             <h3 class="lp-mode-title">Akun Pribadi</h3>
-                            <p class="lp-mode-summary">Simpan koleksi wishlist dan catatan ulasanmu secara permanen agar selalu siap dibuka dari mana saja.</p>
+                            <p class="lp-mode-summary">Simpan koleksi daftar tontonan dan catatan ulasan secara permanen agar selalu siap dibuka dari mana saja.</p>
                         </div>
 
                         <ul class="lp-mode-list">
                             <li>
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg>
-                                <span>Masuk praktis via <strong>Email/Password</strong> atau <strong>Google (Gmail)</strong></span>
+                                <span>Masuk cepat dengan <strong>Email</strong> atau <strong>akun Google</strong></span>
                             </li>
                             <li>
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg>
-                                <span>Sinkron otomatis lintas HP, tablet, dan laptop</span>
+                                <span>Daftar tontonan tersimpan aman di akun pribadi Anda</span>
                             </li>
                             <li>
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg>
-                                <span>Data pribadi terlindungi <strong>Row Level Security (RLS)</strong> PostgreSQL</span>
+                                <span>Otomatis sinkron di HP, tablet, maupun laptop</span>
                             </li>
                             <li>
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg>
-                                <span>Koleksi wishlist kosong yang bersih untuk daftar tontonanmu sendiri</span>
+                                <span>Mulai dari daftar bersih untuk koleksi tontonan Anda sendiri</span>
                             </li>
                         </ul>
 
@@ -405,8 +405,8 @@
                 <div class="lp-closing-banner">
                     <div class="lp-closing-copy">
                         <p class="lp-closing-eyebrow">SIAP NONTON MALAM INI?</p>
-                        <h2 class="lp-closing-title" id="closingHeading">Susun wishlist pertamamu dan biarkan roulette memilih.</h2>
-                        <p class="lp-closing-desc">Mulai dengan akun gratis untuk sinkronisasi lintas perangkat, atau buka Mode Demo sekarang tanpa registrasi.</p>
+                        <h2 class="lp-closing-title" id="closingHeading">Susun daftar tontonan pertama Anda dan putar pilihannya.</h2>
+                        <p class="lp-closing-desc">Buat akun gratis agar daftar tontonan tersimpan dan sinkron di semua perangkat, atau coba Mode Demo sekarang tanpa mendaftar.</p>
                     </div>
                     <div class="lp-closing-actions">
                         <a class="lp-btn lp-btn--primary lp-btn--lg" id="closingPrimaryCta" href="/login?tab=register">
@@ -434,7 +434,7 @@
                         </span>
                         <span class="brand-text">WatchSpin<span class="brand-dot">.</span></span>
                     </a>
-                    <p class="lp-footer-tagline">Aplikasi wishlist film &amp; series modern dengan pengacak kartu berbobot prioritas.</p>
+                    <p class="lp-footer-tagline">Tempat rapi untuk mencatat film &amp; series incaran dan memutar pilihan tontonan sesuai prioritas.</p>
                 </div>
 
                 <nav class="lp-footer-links" aria-label="Tautan cepat WatchSpin">
@@ -445,15 +445,15 @@
             </div>
 
             <div class="lp-footer-bottom">
-                <p>WatchSpin &mdash; Catat, acak, tonton.</p>
-                <p>Data film didukung TMDB &bull; Sinkronisasi Cloud oleh Supabase</p>
+                <p>WatchSpin &mdash; Catat, putar, tonton.</p>
+                <p>Teman pilih tontonan harian &bull; Gratis &amp; bebas iklan</p>
             </div>
         </footer>
     </div>
 
     <noscript>
         <div class="noscript-banner">
-            Aktifkan JavaScript untuk memainkan preview roulette interaktif, atau langsung buka <a href="/app?mode=demo">Mode Demo</a> maupun <a href="/login">Halaman Masuk</a>.
+            Aktifkan JavaScript untuk mencoba simulasi putar pilihan, atau langsung buka <a href="/app?mode=demo">Mode Demo</a> maupun <a href="/login">Halaman Masuk</a>.
         </div>
     </noscript>
 

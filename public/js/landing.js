@@ -253,7 +253,7 @@ export function updateAuthUI(session) {
             const labelDetail = profile.email
                 ? `${profile.displayName} (${profile.email})`
                 : profile.displayName;
-            navUserChip.title = `Sesi aktif: ${labelDetail}`;
+            navUserChip.title = `Akun aktif: ${labelDetail}`;
             navUserChip.setAttribute('aria-label', `Buka aplikasi sebagai ${labelDetail}`);
         }
         if (navUserAvatarImg) {
@@ -281,7 +281,7 @@ export function updateAuthUI(session) {
         }
 
         if (cloudCardCta) cloudCardCta.setAttribute('href', '/app');
-        if (cloudCardCtaText) cloudCardCtaText.textContent = 'Buka Koleksi Cloud';
+        if (cloudCardCtaText) cloudCardCtaText.textContent = 'Buka Daftar Tontonan';
 
         if (closingPrimaryCta) closingPrimaryCta.setAttribute('href', '/app');
         if (closingPrimaryCtaText) closingPrimaryCtaText.textContent = 'Buka WatchSpin Saya';
@@ -510,7 +510,7 @@ async function runPreviewSpin() {
     spinBtn.classList.add('is-spinning');
     stage.setAttribute('aria-busy', 'true');
     if (spinBtnLabel) {
-        spinBtnLabel.textContent = 'Memutar Preview...';
+        spinBtnLabel.textContent = 'Memutar...';
     }
 
     const winner = pickWeightedItem(PREVIEW_SAMPLE_ITEMS);
@@ -563,7 +563,7 @@ async function runPreviewSpin() {
     spinBtn.classList.remove('is-spinning');
     spinBtn.disabled = false;
     if (spinBtnLabel) {
-        spinBtnLabel.textContent = 'Putar Ulang Preview';
+        spinBtnLabel.textContent = 'Putar Lagi';
     }
 }
 

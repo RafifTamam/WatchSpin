@@ -126,7 +126,7 @@ function toggleTheme() {
    Error Translation (Supabase Auth -> Ramah Bahasa Indonesia)
    ========================================================================== */
 
-export function translateAuthError(error, fallbackMessage = 'Terjadi kendala saat memproses autentikasi. Silakan coba lagi.') {
+export function translateAuthError(error, fallbackMessage = 'Terjadi kendala saat memproses permintaan akun. Silakan coba lagi.') {
     if (!error) {
         return fallbackMessage;
     }
@@ -200,7 +200,7 @@ export function translateAuthError(error, fallbackMessage = 'Terjadi kendala saa
         lower.includes('signups not allowed') ||
         lower.includes('email logins are disabled')
     ) {
-        return 'Pendaftaran atau login email sedang dinonaktifkan sementara.';
+        return 'Pendaftaran atau masuk dengan email sedang tidak tersedia sementara.';
     }
 
     if (
@@ -208,7 +208,7 @@ export function translateAuthError(error, fallbackMessage = 'Terjadi kendala saa
         lower.includes('provider is not enabled') ||
         lower.includes('unsupported provider')
     ) {
-        return 'Login dengan Google belum diaktifkan pada server ini. Silakan masuk dengan email atau coba Mode Demo.';
+        return 'Masuk dengan Google sedang tidak tersedia. Silakan masuk dengan email atau coba Mode Demo.';
     }
 
     if (
@@ -227,7 +227,7 @@ export function translateAuthError(error, fallbackMessage = 'Terjadi kendala saa
         lower.includes('flow state') ||
         lower.includes('expired')
     ) {
-        return 'Sesi autentikasi telah kedaluwarsa. Silakan ulangi proses masuk.';
+        return 'Batas waktu masuk telah berakhir. Silakan ulangi proses masuk.';
     }
 
     if (
@@ -483,7 +483,7 @@ function applyInitialUrlParams() {
                 code: oauthErrorCode || oauthError,
                 message: oauthErrorDesc || oauthError
             },
-            'Autentikasi dibatalkan atau gagal diproses. Silakan coba masuk kembali.'
+            'Proses masuk dibatalkan atau belum berhasil. Silakan coba masuk kembali.'
         );
         showNotice(message, 'error', { persistent: true });
         return;
@@ -569,11 +569,11 @@ async function handleLoginSubmit(event) {
         }
 
         setBusyState(false);
-        showNotice('Sesi login belum dapat dibuat. Silakan coba lagi.', 'error');
+        showNotice('Belum dapat masuk ke akun saat ini. Silakan coba lagi.', 'error');
     } catch (error) {
         setBusyState(false);
         showNotice(
-            translateAuthError(error, 'Terjadi kendala saat menghubungkan ke layanan login.'),
+            translateAuthError(error, 'Terjadi kendala saat menghubungkan ke layanan akun.'),
             'error'
         );
     }
@@ -716,7 +716,7 @@ async function handleGoogleSignIn() {
         if (error) {
             setBusyState(false);
             showNotice(
-                translateAuthError(error, 'Gagal memulai login dengan Google. Silakan coba lagi.'),
+                translateAuthError(error, 'Gagal menghubungkan ke akun Google. Silakan coba lagi.'),
                 'error'
             );
         }

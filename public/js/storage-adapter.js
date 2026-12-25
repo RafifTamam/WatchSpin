@@ -122,7 +122,7 @@ function sanitizeTmdbId(value) {
     }
     const parsed = Number(value);
     if (!Number.isInteger(parsed) || parsed <= 0) {
-        throw new Error('ID TMDB harus berupa bilangan bulat positif.');
+        throw new Error('Kode referensi judul tidak valid.');
     }
     return parsed;
 }
@@ -196,7 +196,7 @@ function buildCreateRecord(payload = {}) {
             payload.source_type,
             VALID_SOURCE_TYPES,
             'TMDB',
-            'Sumber data harus berupa TMDB atau Manual.'
+            'Sumber pencatatan tontonan tidak valid.'
         )
     };
 }
@@ -265,7 +265,7 @@ function buildUpdatePatch(patch = {}) {
                     value,
                     VALID_SOURCE_TYPES,
                     '',
-                    'Sumber data harus berupa TMDB atau Manual.'
+                    'Sumber pencatatan tontonan tidak valid.'
                 );
                 break;
             default:
@@ -358,7 +358,7 @@ export function createSeedItems() {
     });
 }
 
-export function toIndonesianStorageError(error, fallbackMessage = 'Terjadi kendala pada penyimpanan data.') {
+export function toIndonesianStorageError(error, fallbackMessage = 'Terjadi kendala saat menyimpan perubahan.') {
     if (!error) {
         return new Error(fallbackMessage);
     }
@@ -380,9 +380,9 @@ export function toIndonesianStorageError(error, fallbackMessage = 'Terjadi kenda
         rawMessage.includes('row-level security') ||
         rawMessage.includes('permission denied')
     ) {
-        message = 'Sesi login telah berakhir atau akses ditolak. Silakan masuk kembali.';
+        message = 'Waktu masuk Anda telah berakhir. Silakan masuk kembali ke akun Anda.';
     } else if (code === 'PGRST116' || status === 404) {
-        message = 'Item tontonan tidak ditemukan atau sudah dihapus.';
+        message = 'Judul tontonan tidak ditemukan atau sudah dihapus.';
     } else if (
         code === '23514' ||
         code === '23502' ||
@@ -392,7 +392,7 @@ export function toIndonesianStorageError(error, fallbackMessage = 'Terjadi kenda
         rawMessage.includes('violates check constraint') ||
         rawMessage.includes('invalid input syntax')
     ) {
-        message = 'Data tontonan tidak valid. Periksa kembali isian formulir kamu.';
+        message = 'Isian tontonan belum sesuai. Periksa kembali formulir Anda.';
     } else if (
         rawMessage.includes('failed to fetch') ||
         rawMessage.includes('networkerror') ||
@@ -401,7 +401,7 @@ export function toIndonesianStorageError(error, fallbackMessage = 'Terjadi kenda
         rawMessage.includes('offline') ||
         rawMessage.includes('timeout')
     ) {
-        message = 'Koneksi jaringan bermasalah. Periksa koneksi internet kamu lalu coba lagi.';
+        message = 'Koneksi internet sedang bermasalah. Periksa jaringan Anda lalu coba lagi.';
     }
 
     const wrapped = new Error(message);
@@ -423,7 +423,7 @@ export class DemoStorageAdapter {
     _getStorage() {
         const store = this._storage || (typeof globalThis !== 'undefined' ? globalThis.localStorage : null);
         if (!store || typeof store.getItem !== 'function' || typeof store.setItem !== 'function') {
-            throw new Error('Penyimpanan browser tidak dapat diakses.');
+            throw new Error('Penyimpanan sementara di perangkat ini sedang tidak dapat diakses.');
         }
         return store;
     }
@@ -435,7 +435,7 @@ export class DemoStorageAdapter {
         try {
             raw = store.getItem(this.storageKey);
         } catch {
-            throw new Error('Penyimpanan browser tidak dapat diakses.');
+            throw new Error('Penyimpanan sementara di perangkat ini sedang tidak dapat diakses.');
         }
 
         // Auto-seed HANYA saat key belum ada sama sekali di localStorage
@@ -467,7 +467,7 @@ export class DemoStorageAdapter {
         try {
             store.setItem(this.storageKey, JSON.stringify(items));
         } catch {
-            throw new Error('Data tidak dapat disimpan di browser. Periksa izin atau kapasitas penyimpanan.');
+            throw new Error('Perubahan belum dapat disimpan di perangkat ini. Periksa ruang penyimpanan perangkat Anda.');
         }
         return items;
     }
@@ -536,7 +536,7 @@ export class DemoStorageAdapter {
 
     async resetDemoData() {
         if (this.mode !== 'demo') {
-            throw new Error('Reset data demo hanya tersedia pada Mode Demo.');
+            throw new Error('Pengaturan ulang daftar contoh hanya tersedia pada Mode Demo.');
         }
         const seeds = createSeedItems();
         this._writeItems(seeds);
@@ -556,7 +556,7 @@ export class CloudStorageAdapter {
         const options = isOptionsObject ? clientOrOptions : extraOptions;
 
         if (!client || typeof client.from !== 'function') {
-            throw new Error('Supabase client belum siap untuk penyimpanan cloud.');
+            throw new Error('Layanan akun sedang belum siap. Silakan muat ulang halaman.');
         }
 
         this.mode = 'cloud';
@@ -572,11 +572,11 @@ export class CloudStorageAdapter {
             try {
                 sessionResult = await this.client.auth.getSession();
             } catch (error) {
-                throw toIndonesianStorageError(error, 'Gagal memeriksa sesi login kamu.');
+                throw toIndonesianStorageError(error, 'Gagal memeriksa status akun Anda.');
             }
 
             if (sessionResult?.error) {
-                throw toIndonesianStorageError(sessionResult.error, 'Sesi login tidak valid. Silakan masuk kembali.');
+                throw toIndonesianStorageError(sessionResult.error, 'Status masuk tidak valid. Silakan masuk kembali.');
             }
 
             const sessionUser = sessionResult?.data?.session?.user || null;
@@ -587,7 +587,7 @@ export class CloudStorageAdapter {
             }
 
             if (sessionResult?.data && sessionResult.data.session === null) {
-                throw new Error('Sesi login telah berakhir. Silakan masuk kembali.');
+                throw new Error('Waktu masuk Anda telah berakhir. Silakan masuk kembali.');
             }
         }
 
@@ -595,7 +595,7 @@ export class CloudStorageAdapter {
             return String(this.user.id);
         }
 
-        throw new Error('Sesi login tidak ditemukan. Silakan masuk terlebih dahulu.');
+        throw new Error('Anda belum masuk ke akun. Silakan masuk terlebih dahulu.');
     }
 
     async listItems() {
@@ -606,11 +606,11 @@ export class CloudStorageAdapter {
                 .select('*')
                 .order('created_at', { ascending: false });
         } catch (error) {
-            throw toIndonesianStorageError(error, 'Gagal memuat daftar tontonan dari penyimpanan cloud.');
+            throw toIndonesianStorageError(error, 'Gagal memuat daftar tontonan dari akun Anda.');
         }
 
         if (response?.error) {
-            throw toIndonesianStorageError(response.error, 'Gagal memuat daftar tontonan dari penyimpanan cloud.');
+            throw toIndonesianStorageError(response.error, 'Gagal memuat daftar tontonan dari akun Anda.');
         }
 
         const rows = Array.isArray(response?.data) ? response.data : [];
@@ -632,15 +632,15 @@ export class CloudStorageAdapter {
                 .select('*')
                 .single();
         } catch (error) {
-            throw toIndonesianStorageError(error, 'Gagal menyimpan tontonan baru ke cloud.');
+            throw toIndonesianStorageError(error, 'Gagal menyimpan tontonan baru ke akun Anda.');
         }
 
         if (response?.error) {
-            throw toIndonesianStorageError(response.error, 'Gagal menyimpan tontonan baru ke cloud.');
+            throw toIndonesianStorageError(response.error, 'Gagal menyimpan tontonan baru ke akun Anda.');
         }
 
         if (!response?.data) {
-            throw new Error('Server tidak mengembalikan data tontonan yang baru disimpan.');
+            throw new Error('Tontonan baru belum berhasil disimpan. Silakan coba lagi.');
         }
 
         return normalizeWatchlistItem(response.data);
@@ -659,15 +659,15 @@ export class CloudStorageAdapter {
                 .select('*')
                 .single();
         } catch (error) {
-            throw toIndonesianStorageError(error, 'Gagal memperbarui tontonan di penyimpanan cloud.');
+            throw toIndonesianStorageError(error, 'Gagal memperbarui tontonan di akun Anda.');
         }
 
         if (response?.error) {
-            throw toIndonesianStorageError(response.error, 'Gagal memperbarui tontonan di penyimpanan cloud.');
+            throw toIndonesianStorageError(response.error, 'Gagal memperbarui tontonan di akun Anda.');
         }
 
         if (!response?.data) {
-            throw new Error('Item tontonan tidak ditemukan atau gagal diperbarui.');
+            throw new Error('Judul tontonan tidak ditemukan atau belum berhasil diperbarui.');
         }
 
         return normalizeWatchlistItem(response.data);
@@ -683,18 +683,18 @@ export class CloudStorageAdapter {
                 .delete()
                 .eq('id', targetId);
         } catch (error) {
-            throw toIndonesianStorageError(error, 'Gagal menghapus tontonan dari penyimpanan cloud.');
+            throw toIndonesianStorageError(error, 'Gagal menghapus tontonan dari akun Anda.');
         }
 
         if (response?.error) {
-            throw toIndonesianStorageError(response.error, 'Gagal menghapus tontonan dari penyimpanan cloud.');
+            throw toIndonesianStorageError(response.error, 'Gagal menghapus tontonan dari akun Anda.');
         }
 
         return { deleted_id: targetId };
     }
 
     async resetDemoData() {
-        throw new Error('Reset data demo hanya tersedia pada Mode Demo.');
+        throw new Error('Pengaturan ulang daftar contoh hanya tersedia pada Mode Demo.');
     }
 }
 

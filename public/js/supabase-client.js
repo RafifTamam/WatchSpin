@@ -42,7 +42,7 @@ async function loadCreateClientFactory() {
         }
     }
 
-    throw lastError || new Error('Gagal memuat library @supabase/supabase-js dari CDN.');
+    throw lastError || new Error('Layanan masuk akun sedang tidak dapat dimuat.');
 }
 
 export function getSupabaseConfig({ forceRefresh = false } = {}) {
